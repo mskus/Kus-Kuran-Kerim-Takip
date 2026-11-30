@@ -1,0 +1,191 @@
+{
+  "github.com": {
+    "official_domains": ["github.com"],
+    "delete_url": "https://github.com/settings/admin",
+    "help_url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-personal-account-on-github/managing-user-account-settings/deleting-your-personal-account",
+    "source": "official",
+    "notes": "Ayarlar > Account > Delete your account bölümünden silinir."
+  },
+  "reddit.com": {
+    "official_domains": ["reddit.com"],
+    "delete_url": "https://www.reddit.com/settings/account",
+    "help_url": "https://support.reddithelp.com/hc/en-us/articles/204579509-How-do-I-delete-my-account",
+    "source": "official",
+    "notes": "Account Settings altındaki Delete Account seçeneğinden silinir."
+  },
+  "x.com": {
+    "official_domains": ["x.com", "twitter.com"],
+    "delete_url": "https://x.com/settings/deactivate",
+    "help_url": "https://help.x.com/en/managing-your-account/how-to-deactivate-x-account",
+    "source": "official",
+    "notes": "Önce devre dışı bırakılır; 30 gün içinde giriş yapılmazsa kalıcı silinir."
+  },
+  "twitter.com": {
+    "official_domains": ["twitter.com", "x.com"],
+    "delete_url": "https://x.com/settings/deactivate",
+    "help_url": "https://help.x.com/en/managing-your-account/how-to-deactivate-x-account",
+    "source": "official",
+    "notes": "X (Twitter) ayarlarından devre dışı bırakma adımıyla başlatılır."
+  },
+  "instagram.com": {
+    "official_domains": ["instagram.com", "accountscenter.instagram.com", "meta.com"],
+    "delete_url": "https://accountscenter.instagram.com/personal_info/account_ownership_and_control/deletion_and_deactivation/",
+    "help_url": "https://help.instagram.com/370452623149242",
+    "source": "official",
+    "notes": "Meta Hesaplar Merkezi üzerinden silme talebi oluşturulur."
+  },
+  "facebook.com": {
+    "official_domains": ["facebook.com", "accountscenter.facebook.com", "meta.com"],
+    "delete_url": "https://accountscenter.facebook.com/personal_info/account_ownership_and_control/deletion_and_deactivation/",
+    "help_url": "https://www.facebook.com/help/224562897555674",
+    "source": "official",
+    "notes": "Meta Hesaplar Merkezi üzerinden kalıcı silme başlatılır."
+  },
+  "linkedin.com": {
+    "official_domains": ["linkedin.com"],
+    "delete_url": "https://www.linkedin.com/mypreferences/d/close-account",
+    "help_url": "https://www.linkedin.com/help/linkedin/answer/a1379064",
+    "source": "official",
+    "notes": "Hesap tercihleri altındaki Hesabı Kapat sayfasından silinir."
+  },
+  "spotify.com": {
+    "official_domains": ["spotify.com"],
+    "delete_url": "https://support.spotify.com/close-account/",
+    "help_url": "https://support.spotify.com/article/close-account/",
+    "source": "official",
+    "notes": "Spotify destek sayfasındaki hesap kapatma akışı ile e-posta onayı gerekir."
+  },
+  "netflix.com": {
+    "official_domains": ["netflix.com"],
+    "delete_url": "https://www.netflix.com/account",
+    "help_url": "https://help.netflix.com/en/node/100625",
+    "source": "official",
+    "notes": "Üyelik iptali sonrası Hesap > Güvenlik > Hesabı Sil adımı kullanılır."
+  },
+  "amazon.com": {
+    "official_domains": ["amazon.com"],
+    "delete_url": "https://www.amazon.com/privacy/data-deletion",
+    "help_url": "https://www.amazon.com/gp/help/customer/display.html?nodeId=GDK92DNLSGWTV6MP",
+    "source": "official",
+    "notes": "Veri ve hesap kapatma onayı e-posta/SMS doğrulaması gerektirebilir."
+  },
+  "amazon.com.tr": {
+    "official_domains": ["amazon.com.tr"],
+    "delete_url": "https://www.amazon.com.tr/privacy/data-deletion",
+    "help_url": "https://www.amazon.com.tr/gp/help/customer/display.html?nodeId=GDK92DNLSGWTV6MP",
+    "source": "official",
+    "notes": "Amazon Türkiye hesap kapatma talebi e-posta onayı gerektirir."
+  },
+  "dropbox.com": {
+    "official_domains": ["dropbox.com"],
+    "delete_url": "https://www.dropbox.com/account/delete",
+    "help_url": "https://help.dropbox.com/account-access/delete-account",
+    "source": "official",
+    "notes": "Parola doğrulaması ile doğrudan hesap silme sayfası."
+  },
+  "discord.com": {
+    "official_domains": ["discord.com"],
+    "delete_url": "https://discord.com/app",
+    "help_url": "https://support.discord.com/hc/en-us/articles/212500837-How-do-I-permanently-delete-my-account",
+    "source": "official",
+    "notes": "Kullanıcı Ayarları > Hesabım > Hesabı Sil adımından yapılır."
+  },
+  "pinterest.com": {
+    "official_domains": ["pinterest.com"],
+    "delete_url": "https://www.pinterest.com/settings/account-settings/",
+    "help_url": "https://help.pinterest.com/en/article/deactivate-or-close-your-account",
+    "source": "official",
+    "notes": "Hesap Yönetimi bölümünden e-posta onayıyla kalıcı silinir."
+  },
+  "twitch.tv": {
+    "official_domains": ["twitch.tv"],
+    "delete_url": "https://www.twitch.tv/user/delete-account",
+    "help_url": "https://help.twitch.tv/s/article/how-to-delete-your-twitch-account",
+    "source": "official",
+    "notes": "Doğrudan hesap silme sayfası; giriş ve onay gerektirir."
+  },
+  "adobe.com": {
+    "official_domains": ["adobe.com"],
+    "delete_url": "https://account.adobe.com/privacy",
+    "help_url": "https://helpx.adobe.com/manage-account/using/delete-adobe-account.html",
+    "source": "official",
+    "notes": "Aktif abonelik yoksa Gizlilik ayarlarından hesap silinir."
+  },
+  "zoom.us": {
+    "official_domains": ["zoom.us"],
+    "delete_url": "https://zoom.us/account",
+    "help_url": "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060711",
+    "source": "official",
+    "notes": "Account Management > Account Profile > Terminate My Account."
+  },
+  "airbnb.com": {
+    "official_domains": ["airbnb.com"],
+    "delete_url": "https://www.airbnb.com/account-delete/confirm",
+    "help_url": "https://www.airbnb.com/help/article/240",
+    "source": "official",
+    "notes": "Gizlilik ve Paylaşım ayarlarından hesap silme talebi başlatılır."
+  },
+  "etsy.com": {
+    "official_domains": ["etsy.com"],
+    "delete_url": "https://www.etsy.com/your/account/privacy",
+    "help_url": "https://help.etsy.com/hc/en-us/articles/115015565067",
+    "source": "official",
+    "notes": "Gizlilik ayarlarından kalıcı silme talebi oluşturulur."
+  },
+  "notion.so": {
+    "official_domains": ["notion.so"],
+    "delete_url": "https://www.notion.so/my-account",
+    "help_url": "https://www.notion.so/help/delete-your-account",
+    "source": "official",
+    "notes": "Settings > My Account > Delete my account adımından silinir."
+  },
+  "figma.com": {
+    "official_domains": ["figma.com"],
+    "delete_url": "https://www.figma.com/files/recent",
+    "help_url": "https://help.figma.com/hc/en-us/articles/360039811114-Delete-your-Figma-account",
+    "source": "official",
+    "notes": "Hesap Ayarları > Account > Delete account bölümünden silinir."
+  },
+  "canva.com": {
+    "official_domains": ["canva.com"],
+    "delete_url": "https://www.canva.com/settings/login-and-security",
+    "help_url": "https://www.canva.com/help/delete-account/",
+    "source": "official",
+    "notes": "Giriş ve Güvenlik ayarları altında Hesabı Sil seçeneği bulunur."
+  },
+  "steampowered.com": {
+    "official_domains": ["steampowered.com"],
+    "delete_url": "https://help.steampowered.com/en/wizard/HelpDeleteAccount",
+    "help_url": "https://help.steampowered.com/en/faqs/view/25A9-4B40-5B3E-714C",
+    "source": "official",
+    "notes": "Steam Destek üzerinden kimlik doğrulamalı hesap silme talebi açılır."
+  },
+  "epicgames.com": {
+    "official_domains": ["epicgames.com"],
+    "delete_url": "https://www.epicgames.com/account/personal",
+    "help_url": "https://www.epicgames.com/help/en-US/c-Category_EpicAccount/c-AccountSecurity/how-do-i-delete-my-epic-games-account-a000084699",
+    "source": "official",
+    "notes": "Hesap Ayarları > Hesabı Sil adımından e-posta kodu ile onaylanır."
+  },
+  "hepsiburada.com": {
+    "official_domains": ["hepsiburada.com"],
+    "delete_url": "https://www.hepsiburada.com/uyelik/bilgilerim",
+    "help_url": "https://www.hepsiburada.com/cozummerkezi",
+    "source": "directory_suggestion",
+    "notes": "Üyelik bilgileri veya Çözüm Merkezi üzerinden hesap kapatma adımı kontrol edilmelidir."
+  },
+  "trendyol.com": {
+    "official_domains": ["trendyol.com"],
+    "delete_url": "https://www.trendyol.com/hesabim/kullanicibilgileri",
+    "help_url": "https://www.trendyol.com/yardim/sorular",
+    "source": "directory_suggestion",
+    "notes": "Kullanıcı Bilgilerim veya Yardım üzerinden hesap kapatma adımı kontrol edilmelidir."
+  },
+  "sahibinden.com": {
+    "official_domains": ["sahibinden.com"],
+    "delete_url": "https://banaozel.sahibinden.com/",
+    "help_url": "https://yardim.sahibinden.com/",
+    "source": "directory_suggestion",
+    "notes": "Bana Özel > Üyeliğim > Üyelik İptali adımından kontrol edilmelidir."
+  }
+}

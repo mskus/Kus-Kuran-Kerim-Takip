@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Core light mushaf palette -->
+    <color name="bg_cream">#FBF7EE</color>
+    <color name="surface_parchment">#F4EFE2</color>
+    <color name="surface_active_juz">#EDF4EE</color>
+    <color name="accent_emerald">#14532D</color>
+    <color name="accent_emerald_text">#14532D</color>
+    <color name="accent_emerald_pressed">#0E3D20</color>
+    <color name="accent_emerald_soft">#DCEBDD</color>
+    <color name="highlight_gold">#FFE08A</color>
+    <color name="highlight_text">#1A1917</color>
+    <color name="accent_ruby">#C2410C</color>
+    <color name="accent_ruby_pressed">#9A3409</color>
+    <color name="accent_ruby_soft">#FDECE4</color>
+    <color name="text_ink">#1A1917</color>
+    <color name="text_muted">#544E43</color>
+    <color name="divider_warm">#E2D9C5</color>
+    <color name="white">#FFFFFF</color>
+    <color name="launcher_bg">#FAF4EA</color>
+    <color name="progress_track">#DDD5C4</color>
+</resources>

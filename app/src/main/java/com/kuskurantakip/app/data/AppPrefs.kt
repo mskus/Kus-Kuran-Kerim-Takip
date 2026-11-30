@@ -1,0 +1,250 @@
+package com.kuskurantakip.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.annotation.FontRes
+import com.kuskurantakip.app.R
+
+class AppPrefs(context: Context) {
+
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    var hasSavedPosition: Boolean
+        get() = prefs.getBoolean(KEY_HAS_SAVED, false)
+        private set(value) = prefs.edit().putBoolean(KEY_HAS_SAVED, value).apply()
+
+    var lastGlobalIndex: Int
+        get() = prefs.getInt(KEY_LAST_GLOBAL_INDEX, 1).coerceIn(1, 6236)
+        private set(value) = prefs.edit().putInt(KEY_LAST_GLOBAL_INDEX, value.coerceIn(1, 6236)).apply()
+
+    var lastWordIndex: Int
+        get() = prefs.getInt(KEY_LAST_WORD_INDEX, 0).coerceAtLeast(0)
+        private set(value) = prefs.edit().putInt(KEY_LAST_WORD_INDEX, value.coerceAtLeast(0)).apply()
+
+    fun savePosition(globalIndex: Int, wordIndex: Int) {
+        prefs.edit()
+            .putBoolean(KEY_HAS_SAVED, true)
+            .putInt(KEY_LAST_GLOBAL_INDEX, globalIndex.coerceIn(1, 6236))
+            .putInt(KEY_LAST_WORD_INDEX, wordIndex.coerceAtLeast(0))
+            .apply()
+    }
+
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
+
+    var themeMode: Int
+        get() = prefs.getInt(KEY_THEME_MODE, THEME_LIGHT).coerceIn(THEME_LIGHT, THEME_SYSTEM)
+        set(value) = prefs.edit().putInt(KEY_THEME_MODE, value.coerceIn(THEME_LIGHT, THEME_SYSTEM)).apply()
+
+    // Default: Klasik Mushaf Sayfası
+    var viewMode: Int
+        get() = prefs.getInt(KEY_VIEW_MODE, VIEW_MUSHAF_PAGE).coerceIn(VIEW_AYAH_BY_AYAH, VIEW_MUSHAF_PAGE)
+        set(value) = prefs.edit().putInt(KEY_VIEW_MODE, value.coerceIn(VIEW_AYAH_BY_AYAH, VIEW_MUSHAF_PAGE)).apply()
+
+    // Default: Türkçe anlam kapalı
+    var showTurkishMeal: Boolean
+        get() = prefs.getBoolean(KEY_SHOW_MEAL, false)
+        set(value) = prefs.edit().putBoolean(KEY_SHOW_MEAL, value).apply()
+
+    var mealFontSizeLevel: Int
+        get() = prefs.getInt(KEY_MEAL_FONT_SIZE, MEAL_MEDIUM).coerceIn(MEAL_SMALL, MEAL_LARGE)
+        set(value) = prefs.edit().putInt(KEY_MEAL_FONT_SIZE, value.coerceIn(MEAL_SMALL, MEAL_LARGE)).apply()
+
+    // Turkish Meal Source: 77=Diyanet (default), 52=Elmalılı Hamdi Yazır, 112=Şaban Piriş
+    var mealSourceId: Int
+        get() {
+            val saved = prefs.getInt(KEY_MEAL_SOURCE, MEAL_SOURCE_DIYANET)
+            return if (saved in VALID_MEAL_SOURCES) saved else MEAL_SOURCE_DIYANET
+        }
+        set(value) = prefs.edit().putInt(
+            KEY_MEAL_SOURCE,
+            if (value in VALID_MEAL_SOURCES) value else MEAL_SOURCE_DIYANET
+        ).apply()
+
+    fun mealSourceDisplayName(): String = when (mealSourceId) {
+        MEAL_SOURCE_ELMALILI -> "Elmalılı Hamdi Yazır"
+        MEAL_SOURCE_PIRIS -> "Şaban Piriş"
+        else -> "Diyanet İşleri"
+    }
+
+    fun mealFontSizeSp(): Float = when (mealFontSizeLevel) {
+        MEAL_SMALL -> 15f
+        MEAL_LARGE -> 22f
+        else -> 18f
+    }
+
+    // 6 SIL OFL Arabic fonts: 0=Noto (default), 1=Scheherazade, 2=Harmattan, 3=Amiri Quran, 4=Amiri, 5=Lateef
+    var fontFamily: Int
+        get() = prefs.getInt(KEY_FONT_FAMILY_V2, FONT_NOTO_NASKH).coerceIn(FONT_NOTO_NASKH, FONT_LATEEF)
+        set(value) = prefs.edit().putInt(KEY_FONT_FAMILY_V2, value.coerceIn(FONT_NOTO_NASKH, FONT_LATEEF)).apply()
+
+    @FontRes
+    fun fontResId(): Int = when (fontFamily) {
+        FONT_SCHEHERAZADE -> R.font.scheherazade_new
+        FONT_HARMATTAN -> R.font.harmattan
+        FONT_AMIRI_QURAN -> R.font.amiri_quran
+        FONT_AMIRI_REGULAR -> R.font.amiri_regular
+        FONT_LATEEF -> R.font.lateef_regular
+        else -> R.font.noto_naskh_arabic
+    }
+
+    fun lineSpacingMultiplier(): Float = when (fontFamily) {
+        FONT_SCHEHERAZADE -> 1.28f
+        FONT_HARMATTAN -> 1.32f
+        FONT_AMIRI_QURAN -> 1.50f
+        FONT_AMIRI_REGULAR -> 1.40f
+        FONT_LATEEF -> 1.22f
+        else -> 1.45f
+    }
+
+    fun fontDisplayName(): String = when (fontFamily) {
+        FONT_SCHEHERAZADE -> "Nesih (Scheherazade)"
+        FONT_HARMATTAN -> "Kalın Sade (Harmattan)"
+        FONT_AMIRI_QURAN -> "Klasik Mushaf (Amiri Quran)"
+        FONT_AMIRI_REGULAR -> "Kitap Hattı (Amiri)"
+        FONT_LATEEF -> "Yumuşak Hat (Lateef)"
+        else -> "Net Modern (Noto)"
+    }
+
+    fun fontSizeDisplayName(): String = when (fontSizeLevel) {
+        FONT_SMALL -> "Küçük"
+        FONT_LARGE -> "Büyük"
+        FONT_XLARGE -> "Çok Büyük"
+        else -> "Normal"
+    }
+
+    fun viewModeDisplayName(): String =
+        if (viewMode == VIEW_MUSHAF_PAGE) "Klasik Mushaf" else "Ayet Ayet"
+
+    fun reciterDisplayName(): String = when (reciterId) {
+        RECITER_ALAFASY -> "Mişari Raşid el-Afasi"
+        RECITER_HUSARY -> "Mahmud Halil el-Husari"
+        RECITER_ABDULBASET -> "Abdulbasit Abdussamed"
+        RECITER_SUDAIS -> "Abdurrahman es-Sudeys"
+        RECITER_SHURAIM -> "Suud eş-Şureym"
+        else -> "Mahir el-Muaykili"
+    }
+
+    fun speedDisplayName(): String = when (speedLevel) {
+        SPEED_SLOW -> "Yavaş"
+        SPEED_FAST -> "Hızlı"
+        else -> "Normal"
+    }
+
+    fun themeDisplayName(): String = when (themeMode) {
+        THEME_DARK -> "Karanlık"
+        THEME_SYSTEM -> "Otomatik"
+        else -> "Açık"
+    }
+
+    // 4 font size levels: Küçük (24sp), Normal (30sp, default), Büyük (38sp), Çok Büyük (46sp)
+    var fontSizeLevel: Int
+        get() = prefs.getInt(KEY_FONT_SIZE_V2, FONT_NORMAL).coerceIn(FONT_SMALL, FONT_XLARGE)
+        set(value) = prefs.edit().putInt(KEY_FONT_SIZE_V2, value.coerceIn(FONT_SMALL, FONT_XLARGE)).apply()
+
+    fun fontSizeSp(): Float = when (fontSizeLevel) {
+        FONT_SMALL -> 24f
+        FONT_LARGE -> 38f
+        FONT_XLARGE -> 46f
+        else -> 30f
+    }
+
+    // Verified Hafs word-level reciters: 102 (Maher default, MP3Quran v4 99.9%), 7, 6, 2, 3, 10 (Quran.com QDC)
+    var reciterId: Int
+        get() {
+            val saved = prefs.getInt(KEY_RECITER_ID, RECITER_MAHER)
+            return if (saved in VALID_RECITERS) saved else RECITER_MAHER
+        }
+        set(value) = prefs.edit().putInt(KEY_RECITER_ID, if (value in VALID_RECITERS) value else RECITER_MAHER).apply()
+
+    var audioMode: Int
+        get() = prefs.getInt(KEY_AUDIO_MODE, AUDIO_STREAM)
+        set(value) = prefs.edit().putInt(KEY_AUDIO_MODE, value).apply()
+
+    // 3 playback speed levels: Yavaş (0.85x), Normal (1.0x), Hızlı (1.18x)
+    var speedLevel: Int
+        get() = prefs.getInt(KEY_SPEED_LEVEL, SPEED_NORMAL).coerceIn(SPEED_SLOW, SPEED_FAST)
+        set(value) = prefs.edit().putInt(KEY_SPEED_LEVEL, value.coerceIn(SPEED_SLOW, SPEED_FAST)).apply()
+
+    fun playbackSpeed(): Float = when (speedLevel) {
+        SPEED_SLOW -> 0.85f
+        SPEED_FAST -> 1.18f
+        else -> 1.0f
+    }
+
+    companion object {
+        private const val PREFS_NAME = "kus_kuran_takip_prefs"
+        private const val KEY_HAS_SAVED = "has_saved_position"
+        private const val KEY_LAST_GLOBAL_INDEX = "last_global_index"
+        private const val KEY_LAST_WORD_INDEX = "last_word_index"
+        private const val KEY_ONBOARDING_DONE = "onboarding_completed"
+        private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_VIEW_MODE = "view_mode"
+        private const val KEY_SHOW_MEAL = "show_turkish_meal"
+        private const val KEY_MEAL_FONT_SIZE = "meal_font_size"
+        private const val KEY_MEAL_SOURCE = "meal_source_id"
+        private const val KEY_FONT_FAMILY_V2 = "font_family_v2"
+        private const val KEY_FONT_SIZE_V2 = "font_size_level_v2"
+        private const val KEY_RECITER_ID = "reciter_id"
+        private const val KEY_AUDIO_MODE = "audio_mode"
+        private const val KEY_SPEED_LEVEL = "speed_level"
+
+        const val THEME_LIGHT = 0
+        const val THEME_DARK = 1
+        const val THEME_SYSTEM = 2
+
+        const val VIEW_AYAH_BY_AYAH = 0
+        const val VIEW_MUSHAF_PAGE = 1
+
+        const val MEAL_SMALL = 0
+        const val MEAL_MEDIUM = 1
+        const val MEAL_LARGE = 2
+
+        const val MEAL_SOURCE_DIYANET = 77
+        const val MEAL_SOURCE_ELMALILI = 52
+        const val MEAL_SOURCE_PIRIS = 112
+
+        private val VALID_MEAL_SOURCES = intArrayOf(
+            MEAL_SOURCE_DIYANET,
+            MEAL_SOURCE_ELMALILI,
+            MEAL_SOURCE_PIRIS
+        )
+
+        const val FONT_NOTO_NASKH = 0
+        const val FONT_SCHEHERAZADE = 1
+        const val FONT_HARMATTAN = 2
+        const val FONT_AMIRI_QURAN = 3
+        const val FONT_AMIRI_REGULAR = 4
+        const val FONT_LATEEF = 5
+
+        const val FONT_SMALL = 0
+        const val FONT_NORMAL = 1
+        const val FONT_LARGE = 2
+        const val FONT_XLARGE = 3
+
+        const val RECITER_MAHER = 102
+        const val RECITER_ALAFASY = 7
+        const val RECITER_HUSARY = 6
+        const val RECITER_ABDULBASET = 2
+        const val RECITER_SUDAIS = 3
+        const val RECITER_SHURAIM = 10
+
+        private val VALID_RECITERS = intArrayOf(
+            RECITER_MAHER,
+            RECITER_ALAFASY,
+            RECITER_HUSARY,
+            RECITER_ABDULBASET,
+            RECITER_SUDAIS,
+            RECITER_SHURAIM
+        )
+
+        const val AUDIO_STREAM = 0
+        const val AUDIO_OFFLINE = 1
+
+        const val SPEED_SLOW = 0
+        const val SPEED_NORMAL = 1
+        const val SPEED_FAST = 2
+    }
+}

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Calm warm charcoal Dark Mode palette (AAA readability) -->
+    <color name="bg_cream">#141513</color>
+    <color name="surface_parchment">#1E201C</color>
+    <color name="surface_active_juz">#192A20</color>
+    <color name="accent_emerald">#1B6B3B</color>
+    <color name="accent_emerald_text">#6EE7B7</color>
+    <color name="accent_emerald_pressed">#14532D</color>
+    <color name="accent_emerald_soft">#1E3829</color>
+    <color name="highlight_gold">#F3C969</color>
+    <color name="highlight_text">#141513</color>
+    <color name="accent_ruby">#EA580C</color>
+    <color name="accent_ruby_pressed">#C2410C</color>
+    <color name="accent_ruby_soft">#331D13</color>
+    <color name="text_ink">#F4EFE2</color>
+    <color name="text_muted">#B8B0A0</color>
+    <color name="divider_warm">#2E312B</color>
+    <color name="white">#FFFFFF</color>
+    <color name="launcher_bg">#FAF4EA</color>
+    <color name="progress_track">#2E312B</color>
+</resources>

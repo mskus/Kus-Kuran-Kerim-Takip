@@ -1,0 +1,754 @@
+package com.kuskurantakip.app
+
+import android.content.Context
+import android.media.AudioManager
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.View
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.res.ResourcesCompat
+import com.kuskurantakip.app.audio.AudioDownloadManager
+import com.kuskurantakip.app.data.AppPrefs
+import com.kuskurantakip.app.data.QuranDatabase
+import com.kuskurantakip.app.data.SurahInfo
+import com.kuskurantakip.app.databinding.ActivitySettingsBinding
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
+
+    private enum class Section {
+        HUB, TYPOGRAPHY, MEAL, AUDIO, DOWNLOADS, THEME, CREDITS
+    }
+
+    private lateinit var binding: ActivitySettingsBinding
+    private lateinit var prefs: AppPrefs
+    private lateinit var db: QuranDatabase
+
+    private val ioExecutor = Executors.newSingleThreadExecutor()
+    private val sampleAudioExecutor = Executors.newSingleThreadExecutor()
+    private val sampleGen = AtomicInteger(0)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    private var samplePlayer: MediaPlayer? = null
+    private val stopSampleRunnable = Runnable { stopSampleAudio() }
+
+    private var currentSection: Section = Section.HUB
+    private var currentJuzSurahs: List<SurahInfo> = emptyList()
+    private var allSurahs: List<SurahInfo> = emptyList()
+    private var currentJuzNumber: Int = 1
+
+    private var cachedDownloadedCount: Int = 0
+    private var cachedDownloadedBytes: Long = 0L
+    private var cachedAllRecitersBytes: Long = 0L
+    private var cachedJuzNeedBytes: Long = 0L
+    private var cachedAllNeedBytes: Long = 0L
+    private var lastCompletedSurahsSeen: Int = -1
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        binding = ActivitySettingsBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        prefs = AppPrefs(this)
+        db = QuranDatabase.getInstance(this)
+
+        val focusDownloads = intent.getBooleanExtra(EXTRA_FOCUS_DOWNLOADS, false)
+        val restoredOrdinal = savedInstanceState?.getInt(STATE_SECTION, -1) ?: -1
+
+        currentSection = when {
+            restoredOrdinal in Section.entries.indices -> Section.entries[restoredOrdinal]
+            focusDownloads -> {
+                prefs.audioMode = AppPrefs.AUDIO_OFFLINE
+                Section.DOWNLOADS
+            }
+            else -> Section.HUB
+        }
+
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                handleBackNavigation()
+            }
+        })
+
+        setupControls()
+        renderAllSelections()
+        showSection(currentSection)
+        loadSurahSizes()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_SECTION, currentSection.ordinal)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AudioDownloadManager.addListener(this)
+        refreshDownloadStats()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopSampleAudio()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        AudioDownloadManager.removeListener(this)
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        stopSampleAudio()
+        ioExecutor.shutdown()
+        sampleAudioExecutor.shutdown()
+    }
+
+    private fun handleBackNavigation() {
+        stopSampleAudio()
+        if (currentSection != Section.HUB) {
+            showSection(Section.HUB)
+        } else {
+            finish()
+        }
+    }
+
+    private fun showSection(section: Section) {
+        currentSection = section
+        stopSampleAudio()
+
+        binding.panelHub.visibility = if (section == Section.HUB) View.VISIBLE else View.GONE
+        binding.panelTypography.visibility = if (section == Section.TYPOGRAPHY) View.VISIBLE else View.GONE
+        binding.panelMeal.visibility = if (section == Section.MEAL) View.VISIBLE else View.GONE
+        binding.panelAudio.visibility = if (section == Section.AUDIO) View.VISIBLE else View.GONE
+        binding.panelDownloadsScreen.visibility = if (section == Section.DOWNLOADS) View.VISIBLE else View.GONE
+        binding.panelTheme.visibility = if (section == Section.THEME) View.VISIBLE else View.GONE
+        binding.panelCredits.visibility = if (section == Section.CREDITS) View.VISIBLE else View.GONE
+
+        binding.tvSettingsTitle.setText(
+            when (section) {
+                Section.HUB -> R.string.settings_title
+                Section.TYPOGRAPHY -> R.string.settings_cat_typography
+                Section.MEAL -> R.string.settings_cat_meal
+                Section.AUDIO -> R.string.settings_cat_audio
+                Section.DOWNLOADS -> R.string.settings_cat_downloads
+                Section.THEME -> R.string.settings_cat_theme
+                Section.CREDITS -> R.string.settings_cat_credits
+            }
+        )
+
+        binding.btnBackToReading.text = if (section == Section.HUB) {
+            getString(R.string.settings_back_button)
+        } else {
+            "Ayarlara Dön"
+        }
+
+        if (section == Section.HUB) {
+            updateHubSummaries()
+        }
+        binding.scrollSettings.scrollTo(0, 0)
+    }
+
+    private fun setupControls() {
+        binding.btnTopBack.setOnClickListener { handleBackNavigation() }
+        binding.btnBackToReading.setOnClickListener { handleBackNavigation() }
+
+        // Quick Controls at top of Hub
+        binding.btnQuickSizeSmall.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_SMALL; renderFontSelection(); updateHubSummaries() }
+        binding.btnQuickSizeNormal.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_NORMAL; renderFontSelection(); updateHubSummaries() }
+        binding.btnQuickSizeLarge.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_LARGE; renderFontSelection(); updateHubSummaries() }
+        binding.btnQuickSizeXLarge.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_XLARGE; renderFontSelection(); updateHubSummaries() }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            binding.groupQuickSpeed.visibility = View.VISIBLE
+            binding.btnQuickSpeedSlow.setOnClickListener { prefs.speedLevel = AppPrefs.SPEED_SLOW; renderSpeedSelection(); updateHubSummaries() }
+            binding.btnQuickSpeedNormal.setOnClickListener { prefs.speedLevel = AppPrefs.SPEED_NORMAL; renderSpeedSelection(); updateHubSummaries() }
+            binding.btnQuickSpeedFast.setOnClickListener { prefs.speedLevel = AppPrefs.SPEED_FAST; renderSpeedSelection(); updateHubSummaries() }
+        } else {
+            binding.groupQuickSpeed.visibility = View.GONE
+        }
+
+        // Hub category rows
+        binding.catTypography.setOnClickListener { showSection(Section.TYPOGRAPHY) }
+        binding.catMeal.setOnClickListener { showSection(Section.MEAL) }
+        binding.catAudio.setOnClickListener { showSection(Section.AUDIO) }
+        binding.catDownloads.setOnClickListener { showSection(Section.DOWNLOADS) }
+        binding.catTheme.setOnClickListener { showSection(Section.THEME) }
+        binding.catCredits.setOnClickListener { showSection(Section.CREDITS) }
+
+        // Typography: Font Size
+        binding.btnFontSmall.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_SMALL; renderFontSelection() }
+        binding.btnFontNormal.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_NORMAL; renderFontSelection() }
+        binding.btnFontLarge.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_LARGE; renderFontSelection() }
+        binding.btnFontXLarge.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_XLARGE; renderFontSelection() }
+
+        // Typography: 6 Fonts + Show More
+        binding.btnFontNoto.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_NOTO_NASKH; renderFontSelection() }
+        binding.btnFontScheherazade.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_SCHEHERAZADE; renderFontSelection() }
+        binding.btnFontHarmattan.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_HARMATTAN; renderFontSelection() }
+        binding.btnFontAmiriQuran.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_AMIRI_QURAN; renderFontSelection() }
+        binding.btnFontAmiriRegular.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_AMIRI_REGULAR; renderFontSelection() }
+        binding.btnFontLateef.setOnClickListener { prefs.fontFamily = AppPrefs.FONT_LATEEF; renderFontSelection() }
+        binding.btnToggleMoreFonts.setOnClickListener {
+            val showing = binding.groupMoreFonts.visibility == View.VISIBLE
+            binding.groupMoreFonts.visibility = if (showing) View.GONE else View.VISIBLE
+            binding.btnToggleMoreFonts.setText(
+                if (showing) R.string.settings_show_more_fonts else R.string.settings_show_less_fonts
+            )
+        }
+
+        // Typography: View Mode
+        binding.optionViewMushaf.setOnClickListener { prefs.viewMode = AppPrefs.VIEW_MUSHAF_PAGE; renderViewModeSelection(); renderMealSelection() }
+        binding.optionViewAyah.setOnClickListener { prefs.viewMode = AppPrefs.VIEW_AYAH_BY_AYAH; renderViewModeSelection(); renderMealSelection() }
+
+        // Meal + Meal View Mode + Meal Source + Meal Font Size
+        binding.btnMealOff.setOnClickListener { prefs.showTurkishMeal = false; renderMealSelection() }
+        binding.btnMealOn.setOnClickListener { prefs.showTurkishMeal = true; renderMealSelection() }
+        binding.btnMealViewMushaf.setOnClickListener { prefs.viewMode = AppPrefs.VIEW_MUSHAF_PAGE; renderViewModeSelection(); renderMealSelection() }
+        binding.btnMealViewAyah.setOnClickListener { prefs.viewMode = AppPrefs.VIEW_AYAH_BY_AYAH; renderViewModeSelection(); renderMealSelection() }
+        binding.optMealSourceDiyanet.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_DIYANET; renderMealSelection() }
+        binding.optMealSourceElmalili.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_ELMALILI; renderMealSelection() }
+        binding.optMealSourcePiris.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_PIRIS; renderMealSelection() }
+        binding.btnMealSmall.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_SMALL; renderMealSelection() }
+        binding.btnMealMedium.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_MEDIUM; renderMealSelection() }
+        binding.btnMealLarge.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_LARGE; renderMealSelection() }
+
+        // Audio: 6 Reciters + Show More + Live Sample
+        binding.optionReciterMaher.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_MAHER) }
+        binding.optionReciterAlafasy.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_ALAFASY) }
+        binding.optionReciterHusary.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_HUSARY) }
+        binding.optionReciterAbdulbaset.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_ABDULBASET) }
+        binding.optionReciterSudais.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_SUDAIS) }
+        binding.optionReciterShuraim.setOnClickListener { selectReciterAndPreview(AppPrefs.RECITER_SHURAIM) }
+        binding.btnToggleMoreReciters.setOnClickListener {
+            val showing = binding.groupMoreReciters.visibility == View.VISIBLE
+            binding.groupMoreReciters.visibility = if (showing) View.GONE else View.VISIBLE
+            binding.btnToggleMoreReciters.setText(
+                if (showing) R.string.settings_show_more_reciters else R.string.settings_show_less_reciters
+            )
+        }
+        binding.tvSettingsSampleStatus.setOnClickListener { stopSampleAudio() }
+
+        // Audio: Playback Speed (also plays live sample at chosen speed!)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            binding.groupSpeed.visibility = View.VISIBLE
+            binding.btnSpeedSlow.setOnClickListener { selectSpeedAndPreview(AppPrefs.SPEED_SLOW) }
+            binding.btnSpeedNormal.setOnClickListener { selectSpeedAndPreview(AppPrefs.SPEED_NORMAL) }
+            binding.btnSpeedFast.setOnClickListener { selectSpeedAndPreview(AppPrefs.SPEED_FAST) }
+        } else {
+            binding.groupSpeed.visibility = View.GONE
+        }
+
+        // Downloads
+        binding.optionStream.setOnClickListener { prefs.audioMode = AppPrefs.AUDIO_STREAM; renderAudioModeSelection() }
+        binding.optionOffline.setOnClickListener {
+            prefs.audioMode = AppPrefs.AUDIO_OFFLINE
+            renderAudioModeSelection()
+            refreshDownloadStats()
+        }
+        binding.btnDownloadCurrentJuz.setOnClickListener {
+            if (currentJuzSurahs.isNotEmpty()) requestDownload(currentJuzSurahs)
+        }
+        binding.btnDownloadAll.setOnClickListener {
+            if (allSurahs.isNotEmpty()) requestDownload(allSurahs)
+        }
+        binding.btnCancelDownload.setOnClickListener { AudioDownloadManager.cancelDownloads() }
+        binding.btnDeleteDownloads.setOnClickListener { confirmDeleteDownloads() }
+
+        // Theme
+        binding.btnThemeLight.setOnClickListener { selectTheme(AppPrefs.THEME_LIGHT) }
+        binding.btnThemeDark.setOnClickListener { selectTheme(AppPrefs.THEME_DARK) }
+        binding.btnThemeSystem.setOnClickListener { selectTheme(AppPrefs.THEME_SYSTEM) }
+    }
+
+    private fun selectTheme(mode: Int) {
+        if (prefs.themeMode == mode) return
+        prefs.themeMode = mode
+        renderThemeSelection()
+        KusKuranApp.applyNightMode(mode)
+    }
+
+    private fun selectReciterAndPreview(reciterId: Int) {
+        val changed = prefs.reciterId != reciterId
+        prefs.reciterId = reciterId
+        renderReciterSelection()
+        if (changed) {
+            loadSurahSizes()
+            refreshDownloadStats()
+        }
+        playOfflineSample(reciterId)
+    }
+
+    private fun selectSpeedAndPreview(speedLevel: Int) {
+        prefs.speedLevel = speedLevel
+        renderSpeedSelection()
+        playOfflineSample(prefs.reciterId)
+    }
+
+    private fun playOfflineSample(reciterId: Int) {
+        val gen = sampleGen.incrementAndGet()
+        mainHandler.removeCallbacks(stopSampleRunnable)
+        val rawRes = OnboardingActivity.rawSampleResFor(reciterId)
+        val speed = prefs.playbackSpeed()
+        val volWarning = lowVolumeWarningText()
+        binding.tvSettingsSampleStatus.visibility = View.VISIBLE
+        binding.tvSettingsSampleStatus.text = volWarning ?: getString(R.string.onboarding_sample_playing)
+
+        sampleAudioExecutor.execute {
+            releaseSamplePlayerSync()
+            if (gen != sampleGen.get() || isFinishing || isDestroyed) return@execute
+            try {
+                val mp = MediaPlayer.create(applicationContext, rawRes) ?: return@execute
+                if (gen != sampleGen.get() || isFinishing || isDestroyed) {
+                    try { mp.release() } catch (_: Exception) {}
+                    return@execute
+                }
+                samplePlayer = mp
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    try {
+                        mp.playbackParams = mp.playbackParams.setSpeed(speed)
+                    } catch (_: Exception) {
+                    }
+                }
+                mp.setOnCompletionListener { stopSampleAudio() }
+                mp.start()
+                mainHandler.post {
+                    if (gen == sampleGen.get() && !isFinishing && !isDestroyed) {
+                        mainHandler.postDelayed(stopSampleRunnable, 30_000L)
+                    }
+                }
+            } catch (_: Exception) {
+                releaseSamplePlayerSync()
+                mainHandler.post {
+                    if (gen == sampleGen.get() && ::binding.isInitialized) {
+                        binding.tvSettingsSampleStatus.visibility = View.GONE
+                    }
+                }
+            }
+        }
+    }
+
+    private fun releaseSamplePlayerSync() {
+        val mp = samplePlayer
+        samplePlayer = null
+        if (mp != null) {
+            try { if (mp.isPlaying) mp.stop() } catch (_: Exception) {}
+            try { mp.release() } catch (_: Exception) {}
+        }
+    }
+
+    private fun lowVolumeWarningText(): String? {
+        val am = getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return null
+        val current = am.getStreamVolume(AudioManager.STREAM_MUSIC)
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        return when {
+            current == 0 -> getString(R.string.reading_volume_muted)
+            current * 100 / max <= 15 -> getString(R.string.reading_volume_low)
+            else -> null
+        }
+    }
+
+    private fun stopSampleAudio() {
+        sampleGen.incrementAndGet()
+        mainHandler.removeCallbacks(stopSampleRunnable)
+        if (::binding.isInitialized) {
+            binding.tvSettingsSampleStatus.visibility = View.GONE
+        }
+        if (!sampleAudioExecutor.isShutdown) {
+            sampleAudioExecutor.execute { releaseSamplePlayerSync() }
+        } else {
+            releaseSamplePlayerSync()
+        }
+    }
+
+    private fun renderAllSelections() {
+        renderFontSelection()
+        renderViewModeSelection()
+        renderMealSelection()
+        renderReciterSelection()
+        renderAudioModeSelection()
+        renderSpeedSelection()
+        renderThemeSelection()
+        updateHubSummaries()
+    }
+
+    private fun updateHubSummaries() {
+        binding.tvHubTypographySummary.text =
+            "${prefs.fontSizeDisplayName()} • ${prefs.fontDisplayName()} • ${prefs.viewModeDisplayName()}"
+
+        binding.tvHubMealSummary.text = if (prefs.showTurkishMeal) {
+            "Açık • ${prefs.mealSourceDisplayName()} • ${prefs.viewModeDisplayName()}"
+        } else {
+            "Kapalı"
+        }
+
+        binding.tvHubAudioSummary.text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            "${prefs.reciterDisplayName()} • ${prefs.speedDisplayName()} hız"
+        } else {
+            prefs.reciterDisplayName()
+        }
+
+        binding.tvHubDownloadsSummary.text = if (prefs.audioMode == AppPrefs.AUDIO_OFFLINE) {
+            "Telefona indirip dinle • ${cachedDownloadedCount}/114 sure"
+        } else {
+            "İnternetten dinle • ${cachedDownloadedCount}/114 sure indirildi"
+        }
+
+        binding.tvHubThemeSummary.text = prefs.themeDisplayName()
+    }
+
+    private fun renderThemeSelection() {
+        val tm = prefs.themeMode
+        binding.btnThemeLight.isSelected = tm == AppPrefs.THEME_LIGHT
+        binding.btnThemeDark.isSelected = tm == AppPrefs.THEME_DARK
+        binding.btnThemeSystem.isSelected = tm == AppPrefs.THEME_SYSTEM
+    }
+
+    private fun renderViewModeSelection() {
+        val isMushaf = prefs.viewMode == AppPrefs.VIEW_MUSHAF_PAGE
+        binding.optionViewMushaf.isSelected = isMushaf
+        binding.optionViewAyah.isSelected = !isMushaf
+        binding.previewSettingsMushaf.visibility = if (isMushaf) View.VISIBLE else View.GONE
+        binding.previewSettingsAyah.visibility = if (isMushaf) View.GONE else View.VISIBLE
+    }
+
+    private fun renderMealSelection() {
+        val on = prefs.showTurkishMeal
+        val isMushaf = prefs.viewMode == AppPrefs.VIEW_MUSHAF_PAGE
+        val srcId = prefs.mealSourceId
+
+        binding.btnMealOff.isSelected = !on
+        binding.btnMealOn.isSelected = on
+        binding.btnMealViewMushaf.isSelected = isMushaf
+        binding.btnMealViewAyah.isSelected = !isMushaf
+        binding.panelMealSize.visibility = if (on) View.VISIBLE else View.GONE
+
+        binding.optMealSourceDiyanet.isSelected = srcId == AppPrefs.MEAL_SOURCE_DIYANET
+        binding.optMealSourceElmalili.isSelected = srcId == AppPrefs.MEAL_SOURCE_ELMALILI
+        binding.optMealSourcePiris.isSelected = srcId == AppPrefs.MEAL_SOURCE_PIRIS
+
+        val mLevel = prefs.mealFontSizeLevel
+        binding.btnMealSmall.isSelected = mLevel == AppPrefs.MEAL_SMALL
+        binding.btnMealMedium.isSelected = mLevel == AppPrefs.MEAL_MEDIUM
+        binding.btnMealLarge.isSelected = mLevel == AppPrefs.MEAL_LARGE
+
+        // Sample Fatiha 1 & 2 text for active meal source
+        val (tr1, tr2) = when (srcId) {
+            AppPrefs.MEAL_SOURCE_ELMALILI -> Pair(
+                "Rahmân ve Rahîm olan Allah'ın ismiyle.",
+                "Hamd o âlemlerin Rabbi,"
+            )
+            AppPrefs.MEAL_SOURCE_PIRIS -> Pair(
+                "Rahman ve Rahim Allah’ın adıyla...",
+                "Hamd, alemlerin Rab'bi Allah'a mahsustur."
+            )
+            else -> Pair(
+                "Rahman ve Rahim olan Allah'ın adıyla:",
+                "Hamd, Alemlerin Rabbi Allah'a mahsustur."
+            )
+        }
+
+        val mealSp = prefs.mealFontSizeSp()
+        binding.tvMealPreviewHeading.text = if (isMushaf) {
+            "Canlı Önizleme • Klasik Mushaf Sayfası (Mealler sayfa altında)"
+        } else {
+            "Canlı Önizleme • Ayet Ayet Görünüm (Meal her ayetin altında)"
+        }
+
+        binding.previewMealMushaf.visibility = if (isMushaf) View.VISIBLE else View.GONE
+        binding.previewMealAyah.visibility = if (isMushaf) View.GONE else View.VISIBLE
+
+        binding.dividerMealMushaf.visibility = if (on) View.VISIBLE else View.GONE
+        binding.tvMealMushafTr.visibility = if (on) View.VISIBLE else View.GONE
+        binding.tvMealMushafTr.text = "1. $tr1\n2. $tr2"
+        binding.tvMealMushafTr.setTextSize(TypedValue.COMPLEX_UNIT_SP, mealSp)
+
+        binding.tvMealAyah1Tr.visibility = if (on) View.VISIBLE else View.GONE
+        binding.tvMealAyah1Tr.text = tr1
+        binding.tvMealAyah1Tr.setTextSize(TypedValue.COMPLEX_UNIT_SP, mealSp)
+
+        binding.tvMealAyah2Tr.visibility = if (on) View.VISIBLE else View.GONE
+        binding.tvMealAyah2Tr.text = tr2
+        binding.tvMealAyah2Tr.setTextSize(TypedValue.COMPLEX_UNIT_SP, mealSp)
+    }
+
+    private fun renderFontSelection() {
+        val level = prefs.fontSizeLevel
+        binding.btnFontSmall.isSelected = level == AppPrefs.FONT_SMALL
+        binding.btnFontNormal.isSelected = level == AppPrefs.FONT_NORMAL
+        binding.btnFontLarge.isSelected = level == AppPrefs.FONT_LARGE
+        binding.btnFontXLarge.isSelected = level == AppPrefs.FONT_XLARGE
+
+        binding.btnQuickSizeSmall.isSelected = level == AppPrefs.FONT_SMALL
+        binding.btnQuickSizeNormal.isSelected = level == AppPrefs.FONT_NORMAL
+        binding.btnQuickSizeLarge.isSelected = level == AppPrefs.FONT_LARGE
+        binding.btnQuickSizeXLarge.isSelected = level == AppPrefs.FONT_XLARGE
+
+        val fam = prefs.fontFamily
+        binding.btnFontNoto.isSelected = fam == AppPrefs.FONT_NOTO_NASKH
+        binding.btnFontScheherazade.isSelected = fam == AppPrefs.FONT_SCHEHERAZADE
+        binding.btnFontHarmattan.isSelected = fam == AppPrefs.FONT_HARMATTAN
+        binding.btnFontAmiriQuran.isSelected = fam == AppPrefs.FONT_AMIRI_QURAN
+        binding.btnFontAmiriRegular.isSelected = fam == AppPrefs.FONT_AMIRI_REGULAR
+        binding.btnFontLateef.isSelected = fam == AppPrefs.FONT_LATEEF
+
+        if (fam >= AppPrefs.FONT_AMIRI_QURAN) {
+            binding.groupMoreFonts.visibility = View.VISIBLE
+            binding.btnToggleMoreFonts.setText(R.string.settings_show_less_fonts)
+        }
+
+        val tf = ResourcesCompat.getFont(this, prefs.fontResId())
+        val sp = prefs.fontSizeSp()
+        val lineMult = prefs.lineSpacingMultiplier()
+
+        binding.tvFontPreviewMushaf.typeface = tf
+        binding.tvFontPreviewMushaf.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        binding.tvFontPreviewMushaf.setLineSpacing(0f, lineMult)
+
+        binding.tvFontPreviewAyah1.typeface = tf
+        binding.tvFontPreviewAyah1.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        binding.tvFontPreviewAyah1.setLineSpacing(0f, lineMult)
+
+        binding.tvMealMushafArabic.typeface = tf
+        binding.tvMealMushafArabic.setLineSpacing(0f, lineMult)
+        binding.tvMealAyah1Arabic.typeface = tf
+        binding.tvMealAyah1Arabic.setLineSpacing(0f, lineMult)
+        binding.tvMealAyah2Arabic.typeface = tf
+        binding.tvMealAyah2Arabic.setLineSpacing(0f, lineMult)
+
+        binding.tvThemePreviewAyah.typeface = tf
+        binding.tvThemePreviewAyah.setLineSpacing(0f, lineMult)
+    }
+
+    private fun renderReciterSelection() {
+        val rid = prefs.reciterId
+        binding.optionReciterMaher.isSelected = rid == AppPrefs.RECITER_MAHER
+        binding.optionReciterAlafasy.isSelected = rid == AppPrefs.RECITER_ALAFASY
+        binding.optionReciterHusary.isSelected = rid == AppPrefs.RECITER_HUSARY
+        binding.optionReciterAbdulbaset.isSelected = rid == AppPrefs.RECITER_ABDULBASET
+        binding.optionReciterSudais.isSelected = rid == AppPrefs.RECITER_SUDAIS
+        binding.optionReciterShuraim.isSelected = rid == AppPrefs.RECITER_SHURAIM
+
+        if (rid == AppPrefs.RECITER_ABDULBASET || rid == AppPrefs.RECITER_SUDAIS || rid == AppPrefs.RECITER_SHURAIM) {
+            binding.groupMoreReciters.visibility = View.VISIBLE
+            binding.btnToggleMoreReciters.setText(R.string.settings_show_less_reciters)
+        }
+    }
+
+    private fun renderAudioModeSelection() {
+        val isOffline = prefs.audioMode == AppPrefs.AUDIO_OFFLINE
+        binding.optionStream.isSelected = !isOffline
+        binding.optionOffline.isSelected = isOffline
+        binding.panelDownloads.visibility = if (isOffline) View.VISIBLE else View.GONE
+    }
+
+    private fun renderSpeedSelection() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        val s = prefs.speedLevel
+        binding.btnSpeedSlow.isSelected = s == AppPrefs.SPEED_SLOW
+        binding.btnSpeedNormal.isSelected = s == AppPrefs.SPEED_NORMAL
+        binding.btnSpeedFast.isSelected = s == AppPrefs.SPEED_FAST
+
+        binding.btnQuickSpeedSlow.isSelected = s == AppPrefs.SPEED_SLOW
+        binding.btnQuickSpeedNormal.isSelected = s == AppPrefs.SPEED_NORMAL
+        binding.btnQuickSpeedFast.isSelected = s == AppPrefs.SPEED_FAST
+    }
+
+    private fun loadSurahSizes() {
+        val reciterId = prefs.reciterId
+        ioExecutor.execute {
+            val summary = db.getAyahSummaryByGlobalIndex(prefs.lastGlobalIndex)
+            val juzNum = summary?.juzNumber ?: 1
+            val juzSurahs = db.getSurahsInJuz(juzNum, reciterId)
+            val all = db.getAllSurahs(reciterId)
+            val stats = AudioDownloadManager.getStats(this, reciterId)
+            val totalAllBytes = AudioDownloadManager.getAllDownloadedBytes(this)
+            val juzNeed = AudioDownloadManager.requiredBytesForSurahs(this, reciterId, juzSurahs)
+            val allNeed = AudioDownloadManager.requiredBytesForSurahs(this, reciterId, all)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                currentJuzNumber = juzNum
+                currentJuzSurahs = juzSurahs
+                allSurahs = all
+                cachedDownloadedCount = stats.downloadedCount
+                cachedDownloadedBytes = stats.totalBytes
+                cachedAllRecitersBytes = totalAllBytes
+                cachedJuzNeedBytes = juzNeed
+                cachedAllNeedBytes = allNeed
+                applyDownloadStatsUi()
+            }
+        }
+    }
+
+    private fun applyDownloadStatsUi() {
+        binding.tvDownloadStats.text = getString(
+            R.string.settings_downloaded_status,
+            cachedDownloadedCount,
+            AudioDownloadManager.formatBytes(cachedDownloadedBytes)
+        )
+        binding.btnDeleteDownloads.isEnabled = cachedAllRecitersBytes > 0L
+        binding.btnDeleteDownloads.alpha = if (cachedAllRecitersBytes > 0L) 1.0f else 0.45f
+
+        binding.btnDownloadCurrentJuz.text = if (cachedJuzNeedBytes == 0L && currentJuzSurahs.isNotEmpty()) {
+            "${currentJuzNumber}. Cüz indirildi"
+        } else {
+            "${getString(R.string.settings_download_current_juz)} (${AudioDownloadManager.formatBytes(cachedJuzNeedBytes)})"
+        }
+
+        binding.btnDownloadAll.text = if (cachedAllNeedBytes == 0L && allSurahs.isNotEmpty()) {
+            "Tüm Kur'an indirildi"
+        } else {
+            "${getString(R.string.settings_download_all)} (${AudioDownloadManager.formatBytes(cachedAllNeedBytes)})"
+        }
+        updateHubSummaries()
+    }
+
+    private fun refreshDownloadStats() {
+        val rid = prefs.reciterId
+        val juzList = currentJuzSurahs
+        val allList = allSurahs
+        ioExecutor.execute {
+            val stats = AudioDownloadManager.getStats(this, rid)
+            val totalAllBytes = AudioDownloadManager.getAllDownloadedBytes(this)
+            val juzNeed = AudioDownloadManager.requiredBytesForSurahs(this, rid, juzList)
+            val allNeed = AudioDownloadManager.requiredBytesForSurahs(this, rid, allList)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                cachedDownloadedCount = stats.downloadedCount
+                cachedDownloadedBytes = stats.totalBytes
+                cachedAllRecitersBytes = totalAllBytes
+                cachedJuzNeedBytes = juzNeed
+                cachedAllNeedBytes = allNeed
+                applyDownloadStatsUi()
+            }
+        }
+    }
+
+    private fun requestDownload(surahs: List<SurahInfo>) {
+        val rid = prefs.reciterId
+        ioExecutor.execute {
+            val neededBytes = AudioDownloadManager.requiredBytesForSurahs(this, rid, surahs)
+            val availableBytes = AudioDownloadManager.getAvailableBytes(this)
+            val netType = AudioDownloadManager.getNetworkType(this)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                if (neededBytes <= 0L) {
+                    refreshDownloadStats()
+                    return@runOnUiThread
+                }
+                val requiredWithBuffer = neededBytes + 50L * 1024L * 1024L
+                if (availableBytes < requiredWithBuffer) {
+                    AlertDialog.Builder(this)
+                        .setTitle(R.string.dialog_storage_title)
+                        .setMessage(
+                            getString(
+                                R.string.dialog_storage_msg,
+                                AudioDownloadManager.formatBytes(neededBytes),
+                                AudioDownloadManager.formatBytes(availableBytes)
+                            )
+                        )
+                        .setPositiveButton(R.string.dialog_ok, null)
+                        .show()
+                    return@runOnUiThread
+                }
+                when (netType) {
+                    AudioDownloadManager.NetworkType.OFFLINE -> {
+                        AlertDialog.Builder(this)
+                            .setTitle(R.string.dialog_no_internet_title)
+                            .setMessage(R.string.dialog_no_internet_msg)
+                            .setPositiveButton(R.string.dialog_ok, null)
+                            .show()
+                    }
+                    AudioDownloadManager.NetworkType.MOBILE_METERED -> {
+                        AlertDialog.Builder(this)
+                            .setTitle(R.string.dialog_mobile_data_title)
+                            .setMessage(
+                                getString(
+                                    R.string.dialog_mobile_data_msg,
+                                    AudioDownloadManager.formatBytes(neededBytes)
+                                )
+                            )
+                            .setPositiveButton(R.string.dialog_continue) { _, _ ->
+                                AudioDownloadManager.startDownload(this, rid, surahs)
+                            }
+                            .setNegativeButton(R.string.dialog_cancel, null)
+                            .show()
+                    }
+                    AudioDownloadManager.NetworkType.WIFI_OR_UNMETERED -> {
+                        AudioDownloadManager.startDownload(this, rid, surahs)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun confirmDeleteDownloads() {
+        val totalBytes = cachedAllRecitersBytes
+        if (totalBytes <= 0L) return
+
+        AlertDialog.Builder(this)
+            .setTitle(R.string.dialog_delete_title)
+            .setMessage(
+                getString(
+                    R.string.dialog_delete_msg,
+                    AudioDownloadManager.formatBytes(totalBytes)
+                )
+            )
+            .setPositiveButton(R.string.dialog_delete_confirm) { _, _ ->
+                AudioDownloadManager.deleteAllDownloadsAsync(this) {
+                    if (!isFinishing && !isDestroyed) {
+                        refreshDownloadStats()
+                    }
+                }
+            }
+            .setNegativeButton(R.string.dialog_cancel, null)
+            .show()
+    }
+
+    override fun onProgressChanged(state: AudioDownloadManager.ProgressState) {
+        if (isFinishing || isDestroyed) return
+        if (state.isDownloading) {
+            binding.layoutDownloadProgress.visibility = View.VISIBLE
+            binding.tvDownloadProgressLabel.text = getString(
+                R.string.settings_downloading_progress,
+                state.completedSurahs,
+                state.totalSurahs,
+                state.percent,
+                state.formattedEta()
+            )
+            binding.pbDownload.progress = state.percent
+            binding.btnDownloadCurrentJuz.isEnabled = false
+            binding.btnDownloadAll.isEnabled = false
+            // Only scan disk stats when a full surah actually finishes downloading!
+            if (state.completedSurahs != lastCompletedSurahsSeen) {
+                lastCompletedSurahsSeen = state.completedSurahs
+                refreshDownloadStats()
+            }
+        } else {
+            lastCompletedSurahsSeen = -1
+            binding.layoutDownloadProgress.visibility = View.GONE
+            binding.btnDownloadCurrentJuz.isEnabled = true
+            binding.btnDownloadAll.isEnabled = true
+            state.errorMessage?.let { err ->
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.dialog_no_internet_title)
+                    .setMessage(err)
+                    .setPositiveButton(R.string.dialog_ok, null)
+                    .show()
+            }
+            refreshDownloadStats()
+        }
+    }
+
+    companion object {
+        const val EXTRA_FOCUS_DOWNLOADS = "extra_focus_downloads"
+        private const val STATE_SECTION = "state_settings_section"
+    }
+}

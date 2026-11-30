@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="session-token" content="__SESSION_TOKEN__">
+  <title>Yerel Hesap Silme Yardımcısı</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Yerel Hesap Silme Yardımcısı</h1>
+      <p class="subtitle">Tamamen yerel (127.0.0.1) · Parolalar diske yazılmaz ve ekranda gösterilmez</p>
+    </div>
+    <div class="topbar-actions">
+      <label class="btn btn-primary" for="csvFileInput">CSV Dosyası Seç</label>
+      <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden>
+      <a class="btn btn-secondary" href="/api/export/csv">Parolasız Rapor (CSV)</a>
+      <button type="button" id="cleanupBtn" class="btn btn-danger-outline">Geçici Verileri Temizle</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="privacy-banner" aria-label="Gizlilik ve güvenlik bildirimi">
+      <strong>Gizlilik Hatırlatması:</strong>
+      Seçtiğiniz CSV yalnızca bellekte okunur; proje klasörüne kopyalanmaz ve parolalar kalıcı veritabanına yazılmaz.
+      İşiniz bittiğinde <em>Geçici Verileri Temizle</em> düğmesine basın ve dışa aktardığınız Google Şifre Yöneticisi CSV dosyasını bilgisayarınızdan güvenli biçimde silin.
+    </section>
+
+    <section id="alertBox" class="alert hidden" role="status"></section>
+
+    <section id="playwrightNotice" class="alert alert-warn hidden">
+      Playwright kurulu görünmüyor. Hesap kuyruğunu yönetebilirsiniz; tarayıcı otomasyonu için terminalde
+      <code>pip install playwright &amp;&amp; playwright install chromium</code> çalıştırın.
+    </section>
+
+    <section id="activeSessionPanel" class="session-panel hidden">
+      <div class="session-header">
+        <div>
+          <span class="badge badge-active">Aktif Tarayıcı Oturumu</span>
+          <strong id="sessionPlatform"></strong>
+        </div>
+        <button type="button" id="stopSessionBtn" class="btn btn-secondary btn-sm">Oturumu Kapat</button>
+      </div>
+      <div class="session-creds">
+        <div class="cred-item">
+          <span class="cred-label">Kullanıcı Adı:</span>
+          <code id="sessionUsername" class="cred-value"></code>
+          <button type="button" id="copyUsernameBtn" class="btn btn-secondary btn-sm">Kopyala</button>
+        </div>
+        <div class="cred-item">
+          <span class="cred-label">Parola:</span>
+          <code id="sessionPassword" class="cred-value"></code>
+          <button type="button" id="togglePasswordBtn" class="btn btn-secondary btn-sm">Gizle</button>
+          <button type="button" id="copyPasswordBtn" class="btn btn-secondary btn-sm">Kopyala</button>
+        </div>
+      </div>
+      <p id="sessionNote" class="session-note"></p>
+      <div class="session-actions">
+        <button type="button" id="fillCredsBtn" class="btn btn-primary btn-sm">Bilgileri Doldur</button>
+        <button type="button" id="openDeletePageBtn" class="btn btn-secondary btn-sm">Silme Sayfasına Git</button>
+        <button type="button" id="openConfirmModalBtn" class="btn btn-warning btn-sm">Son Silme Onayı Ver</button>
+        <button type="button" id="markDoneBtn" class="btn btn-success btn-sm">Silindi İşaretle</button>
+        <button type="button" id="markFailedBtn" class="btn btn-danger-outline btn-sm">Başarısız İşaretle</button>
+      </div>
+    </section>
+
+    <section class="stats-bar" id="statsBar">
+      <div class="stat"><span class="stat-label">Toplam Hesap</span><strong id="statTotal">0</strong></div>
+      <div class="stat"><span class="stat-label">Alan Adı</span><strong id="statDomains">0</strong></div>
+      <div class="stat"><span class="stat-label">Silme Sayfası Bulundu</span><strong id="statFound">0</strong></div>
+      <div class="stat"><span class="stat-label">Silindi</span><strong id="statDone">0</strong></div>
+      <div class="stat"><span class="stat-label">Bellekte Parola</span><strong id="statVault">0</strong></div>
+    </section>
+
+    <section class="controls">
+      <input type="search" id="searchInput" class="search-input" placeholder="Site, alan adı veya kullanıcı adı ara (500–600 kayıt için anlık filtre)..." autocomplete="off">
+      <select id="statusFilter" class="select-input" aria-label="Durum filtresi">
+        <option value="">Tüm Durumlar</option>
+      </select>
+      <label class="checkbox-label">
+        <input type="checkbox" id="groupByDomainToggle" checked>
+        Alan adına göre grupla
+      </label>
+    </section>
+
+    <section id="queueContainer" class="queue-container">
+      <div class="empty-state">
+        Henüz hesap yüklenmedi. Yukarıdaki <strong>CSV Dosyası Seç</strong> düğmesiyle Google Şifre Yöneticisi dışa aktarımınızı seçin.
+      </div>
+    </section>
+
+    <section class="history-section">
+      <h2>İşlem Geçmişi (Parolasız)</h2>
+      <div class="table-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Zaman</th>
+              <th>Platform</th>
+              <th>Durum</th>
+              <th>Not</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="4" class="muted">Henüz kayıt yok.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Tekil Hesap Son Onay Penceresi -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+    <div class="modal-card">
+      <h2 id="confirmModalTitle">Hesap Silme Son Onayı (Tekil Hesap)</h2>
+      <p class="modal-warning">
+        Hesap silme işlemi geri alınamayabilir. Toplu onay desteklenmez; yalnızca aşağıdaki tek hesap için onay veriyorsunuz:
+      </p>
+      <dl class="confirm-details">
+        <dt>Platform</dt>
+        <dd id="confirmPlatform"></dd>
+        <dt>Alan Adı</dt>
+        <dd id="confirmDomain"></dd>
+        <dt>Kullanıcı Adı</dt>
+        <dd id="confirmUsername"></dd>
+        <dt>Hedef Silme Bağlantısı</dt>
+        <dd id="confirmUrl"></dd>
+      </dl>
+      <label class="checkbox-label confirm-check">
+        <input type="checkbox" id="confirmCheckbox">
+        Bu tek hesabın silinmesi için son onay verdiğimi doğruluyorum.
+      </label>
+      <div class="modal-actions">
+        <button type="button" id="cancelConfirmBtn" class="btn btn-secondary">Vazgeç</button>
+        <button type="button" id="submitConfirmBtn" class="btn btn-danger" disabled>Bu Hesap İçin Onayı Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

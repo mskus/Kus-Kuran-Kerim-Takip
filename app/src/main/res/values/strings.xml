@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kuş Kur’an-ı Kerim</string>
+    <string name="home_where_you_left">Kaldığın yer</string>
+    <string name="home_start_from_beginning">Baştan Başla</string>
+    <string name="home_start_subtitle">1. Cüz • Fâtiha 1. ayetten başla</string>
+    <string name="home_continue">Devam Et</string>
+    <string name="home_juz_list_header">30 Cüz</string>
+    <string name="home_you_are_here">Buradasın</string>
+    <string name="home_juz_title">%1$d. Cüz</string>
+
+    <string name="onboarding_skip">Atla</string>
+    <string name="onboarding_step_counter">Hızlı Kurulum • Adım %1$d / 5</string>
+    <string name="onboarding_prev">Geri</string>
+    <string name="onboarding_next">Devam Et</string>
+    <string name="onboarding_finish">Tamamla ve Başla</string>
+    <string name="onboarding_q1">Yazılar ne kadar büyük olsun?</string>
+    <string name="onboarding_h1">Gözünüze en rahat gelen boyuta dokunun. Sonra Ayarlardan değiştirebilirsiniz.</string>
+    <string name="onboarding_q2">Hangi Arapça yazıyı rahat okuyorsunuz?</string>
+    <string name="onboarding_h2">Yukarıdaki örneğe bakarak size en net gelen yazıyı seçin.</string>
+    <string name="onboarding_q3">Sayfa nasıl görünsün?</string>
+    <string name="onboarding_h3">İki görünümü aşağıda deneyip size en rahat geleni seçin.</string>
+    <string name="onboarding_q4">Türkçe anlam (meal) görünsün mü?</string>
+    <string name="onboarding_h4">İsterseniz ayetlerin altında Diyanet Türkçe meali de görünür.</string>
+    <string name="onboarding_q5">Hangi hocadan dinlemek istersiniz?</string>
+    <string name="onboarding_h5">Bir hocaya dokunduğunuzda cihazda yüklü örnek ses anında çalar.</string>
+    <string name="onboarding_preview_label">Örnek Görünüm</string>
+    <string name="onboarding_sample_playing">Örnek ses çalınıyor… (Durdurmak için buraya dokunun)</string>
+    <string name="onboarding_sample_error">Örnek ses şu an çalınamadı, yine de bu hocayı seçebilirsiniz.</string>
+
+    <string name="reading_play">Başlat</string>
+    <string name="reading_stop">Durdur</string>
+    <string name="reading_loading">Ses hazırlanıyor…</string>
+    <string name="reading_back_desc">Ana sayfaya dön</string>
+    <string name="reading_download_desc">İndirme</string>
+    <string name="reading_settings_desc">Ayarlar</string>
+    <string name="reading_arrow_desc">Okunan kelime işareti</string>
+    <string name="reading_offline_error">İnternet bağlantısı yok ve bu sure telefona indirilmemiş. İnternete bağlanıp tekrar Başlat\'a basabilir veya indirme düğmesinden indirebilirsiniz.</string>
+    <string name="reading_audio_error">Ses şu an başlatılamadı. İnternet bağlantınızı kontrol edip tekrar Başlat\'a basın.</string>
+    <string name="reading_volume_muted">Telefonun sesi kapalı görünüyor. Yan tuştan sesi açabilirsiniz.</string>
+    <string name="reading_volume_low">Telefonun sesi çok kısık. Yan tuştan biraz açabilirsiniz.</string>
+    <string name="reading_bismillah">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ</string>
+    <string name="reading_page_label">Sayfa %1$d</string>
+
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_quick_title">Hızlı Ayarlar</string>
+    <string name="settings_hub_subtitle">Tüm Ayarlar</string>
+    <string name="settings_cat_typography">Yazı ve Görünüm</string>
+    <string name="settings_cat_meal">Türkçe Anlam (Meal)</string>
+    <string name="settings_cat_audio">Hoca ve Okuma Hızı</string>
+    <string name="settings_cat_downloads">İnternetsiz Dinleme</string>
+    <string name="settings_cat_theme">Ekran Rengi</string>
+    <string name="settings_cat_credits">Kaynaklar, Gizlilik ve Uyarılar</string>
+    <string name="settings_show_more_fonts">Daha fazla yazı tipi göster (+3)</string>
+    <string name="settings_show_less_fonts">Daha az yazı tipi göster</string>
+    <string name="settings_show_more_reciters">Daha fazla hoca göster (+3)</string>
+    <string name="settings_show_less_reciters">Daha az hoca göster</string>
+    <string name="settings_live_preview_label">Canlı Önizleme</string>
+    <string name="settings_meal_source_title">Meal Kaynağı</string>
+    <string name="settings_meal_source_diyanet">Diyanet İşleri Başkanlığı</string>
+    <string name="settings_meal_source_diyanet_desc">Resmî Diyanet meali • Sade ve anlaşılır</string>
+    <string name="settings_meal_source_elmalili">Elmalılı Hamdi Yazır</string>
+    <string name="settings_meal_source_elmalili_desc">Klasik ve geleneksel Türkçe meal</string>
+    <string name="settings_meal_source_piris">Şaban Piriş</string>
+    <string name="settings_meal_source_piris_desc">Akıcı ve modern Türkçe anlatım</string>
+
+    <string name="settings_font_family_title">Arapça Yazı Tipi</string>
+    <string name="settings_font_noto">Net Modern Hat (Noto)</string>
+    <string name="settings_font_scheherazade">Nesih Hattı (Scheherazade)</string>
+    <string name="settings_font_harmattan">Kalın Sade Hat (Harmattan)</string>
+    <string name="settings_font_amiri_quran">Klasik Mushaf (Amiri Quran)</string>
+    <string name="settings_font_amiri_regular">Kitap Hattı (Amiri)</string>
+    <string name="settings_font_lateef">Yumuşak Hat (Lateef)</string>
+
+    <string name="settings_font_size_title">Yazı Boyutu</string>
+    <string name="settings_font_small">Küçük</string>
+    <string name="settings_font_normal">Normal</string>
+    <string name="settings_font_large">Büyük</string>
+    <string name="settings_font_xlarge">Çok Büyük</string>
+    <string name="settings_preview_ayah">بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ ﴿١﴾</string>
+
+    <string name="settings_meal_title">Türkçe Anlam (Diyanet Meali)</string>
+    <string name="settings_meal_off">Kapalı</string>
+    <string name="settings_meal_on">Açık</string>
+    <string name="settings_meal_size_title">Türkçe Meal Yazı Boyutu</string>
+    <string name="settings_meal_small">Küçük</string>
+    <string name="settings_meal_medium">Orta</string>
+    <string name="settings_meal_large">Büyük</string>
+    <string name="settings_meal_preview">1. Rahmân ve Rahîm olan Allah\'ın adıyla.</string>
+
+    <string name="settings_reciter_title">Hoca (Ses Seçimi)</string>
+    <string name="settings_reciter_hint">Bir hocaya veya hıza dokunduğunuzda örnek ses hemen çalar.</string>
+    <string name="settings_reciter_maher">Mahir el-Muaykili</string>
+    <string name="settings_reciter_maher_desc">Kâbe imamı • Akıcı ve huzurlu tilavet</string>
+    <string name="settings_reciter_alafasy">Mişari Raşid el-Afasi</string>
+    <string name="settings_reciter_alafasy_desc">Dengeli ve akıcı okuma</string>
+    <string name="settings_reciter_husary">Mahmud Halil el-Husari</string>
+    <string name="settings_reciter_husary_desc">Ağırbaşlı ve tane tane okuma</string>
+    <string name="settings_reciter_abdulbaset">Abdulbasit Abdussamed</string>
+    <string name="settings_reciter_abdulbaset_desc">Klasik Mısır tilaveti</string>
+    <string name="settings_reciter_sudais">Abdurrahman es-Sudeys</string>
+    <string name="settings_reciter_sudais_desc">Kâbe imamı • Güçlü ve etkileyici tilavet</string>
+    <string name="settings_reciter_shuraim">Suud eş-Şureym</string>
+    <string name="settings_reciter_shuraim_desc">Kâbe imamı • Berrak ve ölçülü tilavet</string>
+
+    <string name="settings_audio_source_title">İnternetsiz Dinleme</string>
+    <string name="settings_audio_stream">İnternetten Dinle</string>
+    <string name="settings_audio_stream_desc">Telefonda yer kaplamaz, internetle çalar.</string>
+    <string name="settings_audio_offline">Telefona İndirip Dinle</string>
+    <string name="settings_audio_offline_desc">İndirilen sureler internet olmadan da çalar.</string>
+    <string name="settings_download_current_juz">Kaldığım cüzü indir</string>
+    <string name="settings_download_all">Tüm Kur\'an\'ı indir</string>
+    <string name="settings_delete_downloads">İndirilenleri Sil</string>
+    <string name="settings_downloaded_status">İndirilen: %1$d / 114 sure (%2$s)</string>
+    <string name="settings_downloading_progress">İndiriliyor: %1$d / %2$d sure (%3$d%%) • %4$s</string>
+    <string name="settings_cancel_download">İndirmeyi Durdur</string>
+
+    <string name="settings_view_mode_title">Sayfa Görünümü</string>
+    <string name="settings_view_mushaf">Klasik Mushaf Sayfası</string>
+    <string name="settings_view_mushaf_desc">Kitap okur gibi sayfa düzeninde</string>
+    <string name="settings_view_ayah">Ayet Ayet Görünüm</string>
+    <string name="settings_view_ayah_desc">Her ayet ayrı blokta, geniş aralıklı</string>
+
+    <string name="settings_speed_title">Okuma Hızı</string>
+    <string name="settings_speed_slow">Yavaş</string>
+    <string name="settings_speed_normal">Normal</string>
+    <string name="settings_speed_fast">Hızlı</string>
+
+    <string name="settings_theme_title">Ekran Rengi</string>
+    <string name="settings_theme_light">Açık</string>
+    <string name="settings_theme_dark">Karanlık</string>
+    <string name="settings_theme_system">Otomatik</string>
+
+    <string name="settings_back_button">Tamam, Geri Dön</string>
+    <string name="settings_credits_title">Kaynaklar, Gizlilik ve Sorumluluk Reddi</string>
+    <string name="settings_credits_body">Geliştirici: Muhammed Şafak KUŞ\nİletişim: msafakkus@gmail.com\n\n• Sorumluluk Reddi (Yapay Zeka ve Doğruluk Uyarısı):\nBu uygulama yapay zeka destekli yazılım geliştirme ve otomatik veri eşleştirme araçları kullanılarak hazırlanmıştır. Tüm özen gösterilmesine rağmen Kur\'an-ı Kerim metninin görüntülenmesinde, Türkçe mealde, ses kayıtlarında veya kelime takip zamanlamalarında teknik kaynaklı eksiklik, kayma ya da hata bulunabilir. Kesin tilavet, tecvid ve dini hüküm kontrolleri için basılı Mushaf ve yetkili kaynaklara başvurulması tavsiye edilir. Fark ettiğiniz herhangi bir hatayı lütfen msafakkus@gmail.com adresine bildirin.\n\n• Kullanılan Kaynaklar:\n1. Kur\'an-ı Kerim Metni (Hafs / Osmani), Sayfa ve Cüz Bilgileri: Quran.com / Quran Foundation API v4 (api.qurancdn.com).\n2. Türkçe Anlam (Meal) Kaynakları (Quran.com API v4):\n   - Diyanet İşleri Başkanlığı Türkçe Meali\n   - Elmalılı Hamdi Yazır Meali\n   - Şaban Piriş Meali\n3. Sesli Tilavetler ve Kelime Zamanlamaları:\n   - Mahir el-Muaykili (Hafs Murattal): MP3Quran.net CDN ve MP3Quran API v4 (sürüm 2026.10.8, kalite kontrollü kelime zamanlaması).\n   - Mişari Raşid el-Afasi, Mahmud Halil el-Husari, Abdulbasit Abdussamed, Abdurrahman es-Sudeys ve Suud eş-Şureym (Hafs Murattal): Quran.com QDC Audio API (birebir kelime zamanlamalı).\n4. Arapça Yazı Tipleri (SIL Open Font License 1.1):\n   - Noto Naskh Arabic (Google Fonts)\n   - Scheherazade New (SIL International)\n   - Harmattan (SIL International)\n   - Amiri Quran ve Amiri Regular (Khaled Hosny)\n   - Lateef (SIL International)\n\n• Gizlilik:\nBu uygulama hesap, üyelik, reklam, analitik veya kullanıcı izleme içermez. Kaldığınız yer, indirilen sesler ve ayar tercihleriniz yalnızca kendi cihazınızda saklanır.</string>
+
+    <string name="dialog_mobile_data_title">Mobil Veri Uyarısı</string>
+    <string name="dialog_mobile_data_msg">Wi-Fi bağlı değil. Bu indirme mobil verinizden yaklaşık %1$s kullanacaktır. Devam etmek istiyor musunuz?</string>
+    <string name="dialog_continue">Devam Et</string>
+    <string name="dialog_cancel">Vazgeç</string>
+    <string name="dialog_storage_title">Yeterli Alan Yok</string>
+    <string name="dialog_storage_msg">Bu indirme için yaklaşık %1$s alan gerekiyor, ancak cihazınızda %2$s boş alan var.</string>
+    <string name="dialog_ok">Tamam</string>
+    <string name="dialog_delete_title">İndirilenler Silinsin mi?</string>
+    <string name="dialog_delete_msg">Cihazdaki tüm indirilen ses dosyaları (%1$s) silinecek. Tekrar dinlemek için internet veya yeniden indirme gerekir.</string>
+    <string name="dialog_delete_confirm">Sil</string>
+    <string name="dialog_no_internet_title">İnternet Bağlantısı Yok</string>
+    <string name="dialog_no_internet_msg">İndirme başlatmak için internete bağlanın.</string>
+</resources>

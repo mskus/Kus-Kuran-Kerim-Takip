@@ -95,8 +95,8 @@ Zaman damgaları (timestamps) Quran.com ve MP3Quran v4 API veritabanları ile bi
 ### Kurulum Adımları
 ```bash
 # 1. Depoyu klonlayın
-git clone https://github.com/msafakkus/kus-kuran-takip.git
-cd kus-kuran-takip
+git clone https://github.com/mskus/Kus-Kuran-Kerim-Takip.git
+cd Kus-Kuran-Kerim-Takip
 
 # 2. Gradle paketlerini derleyin ve Debug APK oluşturun
 ./gradlew assembleDebug
@@ -129,7 +129,7 @@ Bu projenin hayata geçirilmesinde kamuya açık ve güvenilir dini/teknik veri 
 
 * **Geliştirici:** Muhammed Şafak KUŞ
 * **E-posta:** [msafakkus@gmail.com](mailto:msafakkus@gmail.com)
-* **GitHub:** [@msafakkus](https://github.com/msafakkus)
+* **GitHub:** [@mskus](https://github.com/mskus)
 
 ---
 

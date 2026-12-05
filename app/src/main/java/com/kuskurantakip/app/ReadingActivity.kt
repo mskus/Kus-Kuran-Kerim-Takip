@@ -305,9 +305,19 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                     )
                 }
             } else {
-                val built = ArrayList<ReadingRow>(ayahs.size + surahs.size)
+                val built = ArrayList<ReadingRow>(ayahs.size + surahs.size + 24)
                 var prevSurah = -1
+                var prevPage = -1
                 for (a in ayahs) {
+                    if (a.pageNumber != prevPage) {
+                        prevPage = a.pageNumber
+                        built.add(
+                            ReadingRow.PageDividerRow(
+                                pageNumber = a.pageNumber,
+                                surahNameTr = TurkishSurahNames.get(a.surahId)
+                            )
+                        )
+                    }
                     if (a.surahId != prevSurah) {
                         prevSurah = a.surahId
                         val sInfo = surahs[a.surahId]
@@ -617,10 +627,14 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         }
     }
 
+    private fun formatPageSuffix(pageNumber: Int): String {
+        return if (pageNumber == 0) "" else " • S.$pageNumber"
+    }
+
     private fun updateTitleForGlobalIndex(globalIndex: Int) {
         val ayah = juzAyahs.firstOrNull { it.globalIndex == globalIndex } ?: return
         val surahName = TurkishSurahNames.get(ayah.surahId)
-        binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • $surahName • S.${ayah.pageNumber}"
+        binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • $surahName${formatPageSuffix(ayah.pageNumber)}"
     }
 
     private fun updateHeaderFromVisibleScroll() {
@@ -630,14 +644,17 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         if (firstVisible == RecyclerView.NO_POSITION) return
         when (val row = adapter.getRowAt(firstVisible)) {
             is ReadingRow.AyahRow -> {
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.ayah.surahId)}"
+                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.ayah.surahId)}${formatPageSuffix(row.ayah.pageNumber)}"
+            }
+            is ReadingRow.PageDividerRow -> {
+                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${row.surahNameTr}${formatPageSuffix(row.pageNumber)}"
             }
             is ReadingRow.SurahHeaderRow -> {
                 binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.surahId)}"
             }
             is ReadingRow.MushafPageRow -> {
                 val firstSurah = row.ayahs.firstOrNull()?.surahId ?: 1
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(firstSurah)} • S.${row.pageNumber}"
+                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(firstSurah)}${formatPageSuffix(row.pageNumber)}"
             }
             null -> Unit
         }

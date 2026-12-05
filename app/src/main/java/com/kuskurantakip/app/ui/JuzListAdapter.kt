@@ -21,11 +21,12 @@ class JuzListAdapter(
         val juzNumber: Int,
         val surahId: Int,
         val ayahNumber: Int,
-        val globalIndex: Int
+        val globalIndex: Int,
+        val pageNumber: Int = 0
     )
 
     private var juzList: List<JuzInfo> = emptyList()
-    private var resumeState: ResumeState = ResumeState(false, 1, 1, 1, 1)
+    private var resumeState: ResumeState = ResumeState(false, 1, 1, 1, 1, 0)
 
     fun submitData(juzs: List<JuzInfo>, resume: ResumeState) {
         juzList = juzs
@@ -63,7 +64,8 @@ class JuzListAdapter(
             if (state.hasSaved) {
                 b.tvResumeLabel.text = ctx.getString(R.string.home_where_you_left)
                 val surahName = TurkishSurahNames.get(state.surahId)
-                b.tvResumeLocation.text = "${state.juzNumber}. Cüz • $surahName ${state.ayahNumber}"
+                val pageSuffix = if (state.pageNumber > 0) " • S.${state.pageNumber}" else ""
+                b.tvResumeLocation.text = "${state.juzNumber}. Cüz • $surahName ${state.ayahNumber}$pageSuffix"
                 b.btnResume.text = ctx.getString(R.string.home_continue)
             } else {
                 b.tvResumeLabel.text = ctx.getString(R.string.home_start_from_beginning)

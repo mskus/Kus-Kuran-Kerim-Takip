@@ -179,7 +179,7 @@ class QuranDatabase private constructor(context: Context) {
 
     fun getAyahSummaryByGlobalIndex(globalIndex: Int): AyahSummary? {
         val cursor = openReadOnly().rawQuery(
-            "SELECT global_index, surah_id, ayah_number, juz_number FROM ayahs WHERE global_index = ?",
+            "SELECT global_index, surah_id, ayah_number, juz_number, page_number FROM ayahs WHERE global_index = ?",
             arrayOf(globalIndex.toString())
         )
         cursor.use { c ->
@@ -188,7 +188,8 @@ class QuranDatabase private constructor(context: Context) {
                     globalIndex = c.getInt(0),
                     surahId = c.getInt(1),
                     ayahNumber = c.getInt(2),
-                    juzNumber = c.getInt(3)
+                    juzNumber = c.getInt(3),
+                    pageNumber = c.getInt(4)
                 )
             }
         }
@@ -272,14 +273,15 @@ class QuranDatabase private constructor(context: Context) {
         val globalIndex: Int,
         val surahId: Int,
         val ayahNumber: Int,
-        val juzNumber: Int
+        val juzNumber: Int,
+        val pageNumber: Int
     )
 
     companion object {
         private const val DB_NAME = "quran.db"
         private const val META_PREFS = "quran_db_meta"
         private const val KEY_DB_VERSION = "db_asset_version"
-        private const val DB_ASSET_VERSION = 7
+        private const val DB_ASSET_VERSION = 8
 
         @Volatile
         private var instance: QuranDatabase? = null

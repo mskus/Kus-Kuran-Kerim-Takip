@@ -21,7 +21,7 @@ class MainActivity : AppCompatActivity() {
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private var hasScrolledToSaved = false
     private var currentResumeState: JuzListAdapter.ResumeState =
-        JuzListAdapter.ResumeState(false, 1, 1, 1, 1)
+        JuzListAdapter.ResumeState(false, 1, 1, 1, 1, 0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,7 +89,8 @@ class MainActivity : AppCompatActivity() {
                     juzNumber = summary.juzNumber,
                     surahId = summary.surahId,
                     ayahNumber = summary.ayahNumber,
-                    globalIndex = summary.globalIndex
+                    globalIndex = summary.globalIndex,
+                    pageNumber = summary.pageNumber
                 )
             } else {
                 JuzListAdapter.ResumeState(
@@ -97,7 +98,8 @@ class MainActivity : AppCompatActivity() {
                     juzNumber = 1,
                     surahId = 1,
                     ayahNumber = 1,
-                    globalIndex = 1
+                    globalIndex = 1,
+                    pageNumber = 0
                 )
             }
 

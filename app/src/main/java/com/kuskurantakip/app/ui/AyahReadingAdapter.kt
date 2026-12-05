@@ -26,6 +26,7 @@ import com.kuskurantakip.app.data.ReadingRow
 import com.kuskurantakip.app.data.TurkishSurahNames
 import com.kuskurantakip.app.databinding.ItemAyahBinding
 import com.kuskurantakip.app.databinding.ItemMushafPageBinding
+import com.kuskurantakip.app.databinding.ItemPageDividerBinding
 import com.kuskurantakip.app.databinding.ItemSurahHeaderBinding
 import kotlin.math.abs
 
@@ -101,6 +102,7 @@ class AyahReadingAdapter(
                     }
                 }
                 is ReadingRow.SurahHeaderRow -> Unit
+                is ReadingRow.PageDividerRow -> Unit
             }
         }
         notifyDataSetChanged()
@@ -135,6 +137,7 @@ class AyahReadingAdapter(
             is ReadingRow.SurahHeaderRow -> TYPE_SURAH_HEADER
             is ReadingRow.AyahRow -> TYPE_AYAH
             is ReadingRow.MushafPageRow -> TYPE_MUSHAF_PAGE
+            is ReadingRow.PageDividerRow -> TYPE_PAGE_DIVIDER
         }
     }
 
@@ -143,6 +146,7 @@ class AyahReadingAdapter(
         return when (viewType) {
             TYPE_SURAH_HEADER -> SurahHeaderVH(ItemSurahHeaderBinding.inflate(inflater, parent, false))
             TYPE_MUSHAF_PAGE -> MushafPageVH(ItemMushafPageBinding.inflate(inflater, parent, false))
+            TYPE_PAGE_DIVIDER -> PageDividerVH(ItemPageDividerBinding.inflate(inflater, parent, false))
             else -> AyahVH(ItemAyahBinding.inflate(inflater, parent, false))
         }
     }
@@ -152,6 +156,7 @@ class AyahReadingAdapter(
             is ReadingRow.SurahHeaderRow -> (holder as SurahHeaderVH).bind(row)
             is ReadingRow.AyahRow -> (holder as AyahVH).bind(row.ayah)
             is ReadingRow.MushafPageRow -> (holder as MushafPageVH).bind(row)
+            is ReadingRow.PageDividerRow -> (holder as PageDividerVH).bind(row)
         }
     }
 
@@ -188,6 +193,16 @@ class AyahReadingAdapter(
             fontCache[fontResId] = loaded
         }
         return loaded
+    }
+
+    inner class PageDividerVH(private val b: ItemPageDividerBinding) : RecyclerView.ViewHolder(b.root) {
+        fun bind(row: ReadingRow.PageDividerRow) {
+            b.tvDividerPageLabel.text = if (row.pageNumber == 0) {
+                "Fâtiha • Giriş"
+            } else {
+                b.root.context.getString(R.string.reading_page_label, row.pageNumber)
+            }
+        }
     }
 
     inner class SurahHeaderVH(private val b: ItemSurahHeaderBinding) : RecyclerView.ViewHolder(b.root) {
@@ -406,9 +421,14 @@ class AyahReadingAdapter(
         fun bind(row: ReadingRow.MushafPageRow) {
             boundPageNumber = row.pageNumber
             b.tvPageSurahName.text = row.surahNamesInPage
-            val pageText = b.root.context.getString(R.string.reading_page_label, row.pageNumber)
-            b.tvPageNumber.text = pageText
-            b.tvPageFooterNumber.text = "— ${row.pageNumber} —"
+            if (row.pageNumber == 0) {
+                b.tvPageNumber.text = "Giriş"
+                b.tvPageFooterNumber.text = "— Fâtiha —"
+            } else {
+                val pageText = b.root.context.getString(R.string.reading_page_label, row.pageNumber)
+                b.tvPageNumber.text = pageText
+                b.tvPageFooterNumber.text = "— ${row.pageNumber} —"
+            }
 
             b.tvMushafPageText.typeface = resolveTypeface(b.root)
             b.tvMushafPageText.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSizeSp)
@@ -673,6 +693,7 @@ class AyahReadingAdapter(
         private const val TYPE_SURAH_HEADER = 0
         private const val TYPE_AYAH = 1
         private const val TYPE_MUSHAF_PAGE = 2
+        private const val TYPE_PAGE_DIVIDER = 3
         private const val PAYLOAD_HIGHLIGHT = "highlight"
     }
 }

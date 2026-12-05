@@ -27,10 +27,22 @@ data class JuzInfo(
     val endAyahNumber: Int,
     val ayahCount: Int
 ) {
+    fun pageRangeLabel(): String {
+        return when (juzNumber) {
+            1 -> "S. 1–20"
+            30 -> "S. 581–604"
+            else -> {
+                val startPage = (juzNumber - 1) * 20 + 1
+                val endPage = juzNumber * 20
+                "S. $startPage–$endPage"
+            }
+        }
+    }
+
     fun rangeLabel(): String {
         val startName = TurkishSurahNames.get(startSurahId)
         val endName = TurkishSurahNames.get(endSurahId)
-        return "$startName $startAyahNumber – $endName $endAyahNumber"
+        return "$startName $startAyahNumber – $endName $endAyahNumber • ${pageRangeLabel()}"
     }
 }
 
@@ -67,6 +79,11 @@ sealed class ReadingRow {
         val nameArabic: String,
         val nameTr: String,
         val showBismillah: Boolean
+    ) : ReadingRow()
+
+    data class PageDividerRow(
+        val pageNumber: Int,
+        val surahNameTr: String
     ) : ReadingRow()
 
     data class AyahRow(

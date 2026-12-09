@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kaynaklar ve Lisanslar — Kuş Kur’an-ı Kerim</title>
+  <meta name="description" content="Kuş Kur'an-ı Kerim uygulamasında kullanılan Kur'an metinleri, Diyanet Mushaf düzeni, mealler, kıraat sesleri, yazı tipleri ve açık kaynak kütüphaneler." />
+  <meta name="theme-color" content="#14532D" />
+  <link rel="icon" type="image/png" href="assets/app-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Ana içeriğe atla</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-icon" src="assets/app-icon.png" alt="Kuş Kur'an-ı Kerim ikonu" width="40" height="40" />
+        <span>
+          Kuş Kur’an-ı Kerim
+          <span class="brand-sub">Kelime Kelime Sesli Takip</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Ana menü">
+        <a href="index.html">Ana Sayfa</a>
+        <a href="privacy.html">Gizlilik</a>
+        <a href="terms.html">Sözleşme</a>
+        <a href="credits.html" class="active">Kaynaklar</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn btn-primary btn-sm" href="index.html#indir">İndir</a>
+        <button id="menuToggle" class="menu-toggle" type="button" aria-label="Menüyü aç veya kapat" aria-expanded="false" aria-controls="mobileDrawer">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav id="mobileDrawer" class="mobile-drawer" aria-label="Mobil menü">
+      <a href="index.html">Ana Sayfa</a>
+      <a href="privacy.html">Gizlilik Politikası</a>
+      <a href="terms.html">Kullanıcı Sözleşmesi</a>
+      <a href="credits.html" class="active">Kaynaklar ve Lisanslar</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="legal-hero">
+      <div class="container">
+        <h1>Kaynaklar, Atıflar ve Lisanslar</h1>
+        <div class="legal-meta">
+          <span>Şeffaf Veri Kaynakları ve Açık Lisans Bildirimi</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="legal-body">
+      <div class="container">
+        <article class="legal-card">
+          <h2>1. Kur’an-ı Kerim Metinleri ve Mushaf Düzeni</h2>
+          <ul>
+            <li><strong>Arapça Metin ve Kelime Ayrıştırmaları:</strong> <a href="https://quran.com" target="_blank" rel="noopener noreferrer">Quran.com (QDC API)</a> — Uthmani hattı ile 6.236 ayetin tamamı ve kelime sınırları.</li>
+            <li><strong>Sayfa ve Cüz Sınırları (Ayet-Berkenar):</strong> Türkiye <strong>Diyanet İşleri Başkanlığı Mushafı</strong> standardı (Fâtiha Giriş + 604 sayfa, her cüz 20 sayfa, 30. cüz 581–604) referans alınarak <a href="https://github.com/Mythpwr/Quran-Data" target="_blank" rel="noopener noreferrer">Mythpwr/Quran-Data</a> (Apache License 2.0) veri setiyle eşleştirilmiştir.</li>
+          </ul>
+
+          <h2>2. Kıraat Ses Kayıtları ve Zaman Damgaları</h2>
+          <ul>
+            <li><strong>Quran.com Audio CDN &amp; QDC Timing API:</strong> Mişari Raşid el-Afasi, Mahmud Halil el-Husari, Abdülbasit Abdüssamed, Abdurrahman es-Sudeys ve Suud eş-Şureym tilavetleri ve kelime zaman damgaları.</li>
+            <li><strong>MP3Quran.net v4 Timing API:</strong> <a href="https://www.mp3quran.net" target="_blank" rel="noopener noreferrer">MP3Quran.net</a> — Mahir el-Muaykili (Maher Al-Muaiqly) kıraati ve doğrulanmış zaman damgaları.</li>
+          </ul>
+
+          <h2>3. Türkçe Mealler</h2>
+          <ul>
+            <li><strong>Diyanet İşleri Başkanlığı Meali</strong></li>
+            <li><strong>Elmalılı Muhammed Hamdi Yazır Meali</strong></li>
+            <li><strong>Şaban Piriş Meali</strong></li>
+          </ul>
+
+          <h2>4. Arapça Yazı Tipleri (SIL Open Font License 1.1)</h2>
+          <ul>
+            <li><strong>Amiri Quran &amp; Amiri:</strong> Khaled Hosny (SIL OFL 1.1)</li>
+            <li><strong>Scheherazade New, Harmattan &amp; Lateef:</strong> SIL International (SIL OFL 1.1)</li>
+            <li><strong>Noto Naskh Arabic:</strong> Google Fonts (SIL OFL 1.1)</li>
+          </ul>
+
+          <h2>5. Açık Kaynak Yazılım Kütüphaneleri</h2>
+          <ul>
+            <li><strong>AndroidX Media3 ExoPlayer</strong> (Apache License 2.0) — Yüksek hassasiyetli MP3 indeksli ses oynatma</li>
+            <li><strong>AndroidX Core, AppCompat &amp; RecyclerView</strong> (Apache License 2.0)</li>
+            <li><strong>Kotlin Standard Library</strong> (Apache License 2.0)</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom" style="padding-top:0;">
+        <span>© 2026 Muhammed Şafak KUŞ • Kuş Kur’an-ı Kerim</span>
+        <span>
+          <a href="index.html">Ana Sayfa</a> ·
+          <a href="privacy.html">Gizlilik Politikası</a> ·
+          <a href="terms.html">Kullanıcı Sözleşmesi</a>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>

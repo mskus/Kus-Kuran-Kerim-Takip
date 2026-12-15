@@ -65,6 +65,9 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     private var isLoadingJuz: Boolean = false
     private var pendingAutoPlayAfterLoad: Boolean = false
     private var loadGeneration: Int = 0
+    private var lastProgressQuant: Int = -1
+    private var lastProgressGlobal: Int = -1
+    private var lastProgressWord: Int = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -395,7 +398,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
             onPlaybackStateChanged(isPlaying = false, isPreparing = true)
             return
         }
-        val currentAyah = juzAyahs.firstOrNull { it.globalIndex == activeGlobalIndex }
+        val currentAyah = findAyah(activeGlobalIndex)
             ?: juzAyahs.firstOrNull()
             ?: return
         val surah = surahMap[currentAyah.surahId] ?: return
@@ -479,6 +482,12 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
 
     override fun onWordProgress(globalIndex: Int, wordIndex: Int, wordFraction: Float) {
         if (globalIndex != activeGlobalIndex || wordIndex != activeWordIndex) return
+        // Quantize to 1/32 steps: sub-pixel changes are invisible but cost a full pointer re-layout on old phones.
+        val q = (wordFraction * 32f).toInt()
+        if (q == lastProgressQuant && globalIndex == lastProgressGlobal && wordIndex == lastProgressWord) return
+        lastProgressQuant = q
+        lastProgressGlobal = globalIndex
+        lastProgressWord = wordIndex
         activeWordFraction = wordFraction
         repositionPointer(animate = false)
     }
@@ -631,10 +640,24 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         return if (pageNumber == 0) "" else " • S.$pageNumber"
     }
 
+    /** O(1) lookup: ayahs of a juz are contiguous by globalIndex. */
+    private fun findAyah(globalIndex: Int): AyahItem? {
+        val first = juzAyahs.firstOrNull() ?: return null
+        val candidate = juzAyahs.getOrNull(globalIndex - first.globalIndex)
+        if (candidate != null && candidate.globalIndex == globalIndex) return candidate
+        return juzAyahs.firstOrNull { it.globalIndex == globalIndex }
+    }
+
+    private fun setTitleIfChanged(newTitle: String) {
+        if (binding.tvReadingTitle.text.toString() != newTitle) {
+            binding.tvReadingTitle.text = newTitle
+        }
+    }
+
     private fun updateTitleForGlobalIndex(globalIndex: Int) {
-        val ayah = juzAyahs.firstOrNull { it.globalIndex == globalIndex } ?: return
+        val ayah = findAyah(globalIndex) ?: return
         val surahName = TurkishSurahNames.get(ayah.surahId)
-        binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • $surahName${formatPageSuffix(ayah.pageNumber)}"
+        setTitleIfChanged("${currentJuzNumber}. Cüz • $surahName${formatPageSuffix(ayah.pageNumber)}")
     }
 
     private fun updateHeaderFromVisibleScroll() {
@@ -644,17 +667,17 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         if (firstVisible == RecyclerView.NO_POSITION) return
         when (val row = adapter.getRowAt(firstVisible)) {
             is ReadingRow.AyahRow -> {
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.ayah.surahId)}${formatPageSuffix(row.ayah.pageNumber)}"
+                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.ayah.surahId)}${formatPageSuffix(row.ayah.pageNumber)}")
             }
             is ReadingRow.PageDividerRow -> {
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${row.surahNameTr}${formatPageSuffix(row.pageNumber)}"
+                setTitleIfChanged("${currentJuzNumber}. Cüz • ${row.surahNameTr}${formatPageSuffix(row.pageNumber)}")
             }
             is ReadingRow.SurahHeaderRow -> {
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.surahId)}"
+                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.surahId)}")
             }
             is ReadingRow.MushafPageRow -> {
                 val firstSurah = row.ayahs.firstOrNull()?.surahId ?: 1
-                binding.tvReadingTitle.text = "${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(firstSurah)}${formatPageSuffix(row.pageNumber)}"
+                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(firstSurah)}${formatPageSuffix(row.pageNumber)}")
             }
             null -> Unit
         }

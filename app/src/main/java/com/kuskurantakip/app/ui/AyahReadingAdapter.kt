@@ -6,6 +6,8 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.Layout
+import android.text.Spannable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
@@ -93,6 +95,7 @@ class AyahReadingAdapter(
         showTurkishMeal = showMeal
         mealFontSizeSp = mealSp
         globalIndexToPosition.clear()
+        geometryVersion++
         newRows.forEachIndexed { idx, row ->
             when (row) {
                 is ReadingRow.AyahRow -> globalIndexToPosition[row.ayah.globalIndex] = idx
@@ -119,11 +122,41 @@ class AyahReadingAdapter(
         val prevPos = globalIndexToPosition[prevGlobal]
         val newPos = globalIndexToPosition[globalIndex]
         if (prevPos != null && prevPos != newPos) {
-            notifyItemChanged(prevPos, PAYLOAD_HIGHLIGHT)
+            refreshHighlightAt(prevPos)
         }
         if (newPos != null) {
-            notifyItemChanged(newPos, PAYLOAD_HIGHLIGHT)
+            refreshHighlightAt(newPos)
         }
+    }
+
+    /**
+     * Updates the highlight directly on the attached ViewHolder (no RecyclerView layout pass).
+     * Off-screen rows are simply re-bound with the current active word when they scroll in.
+     */
+    private fun refreshHighlightAt(position: Int) {
+        val rv = recyclerView
+        if (rv == null) {
+            notifyItemChanged(position, PAYLOAD_HIGHLIGHT)
+            return
+        }
+        val holder = rv.findViewHolderForAdapterPosition(position) ?: return
+        when (holder) {
+            is AyahVH -> (rows.getOrNull(position) as? ReadingRow.AyahRow)?.let { holder.updateHighlightOnly(it.ayah) }
+            is MushafPageVH -> (rows.getOrNull(position) as? ReadingRow.MushafPageRow)?.let { holder.updateHighlightOnly(it) }
+            else -> Unit
+        }
+    }
+
+    private var recyclerView: RecyclerView? = null
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        this.recyclerView = recyclerView
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        if (this.recyclerView === recyclerView) this.recyclerView = null
     }
 
     fun positionForGlobalIndex(globalIndex: Int): Int? = globalIndexToPosition[globalIndex]
@@ -223,7 +256,7 @@ class AyahReadingAdapter(
 
         private var boundAyah: AyahItem? = null
         private var wordRanges: List<IntRange> = emptyList()
-        private var baseSpannable: SpannableStringBuilder = SpannableStringBuilder()
+        private var liveSpannable: Spannable? = null
         private var activeBgSpan: BackgroundColorSpan? = null
         private var activeFgSpan: ForegroundColorSpan? = null
 
@@ -280,13 +313,14 @@ class AyahReadingAdapter(
             sb.append("﴾")
             sb.setSpan(ForegroundColorSpan(ayahNumColor), numStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
-            baseSpannable = sb
             wordRanges = ranges
             activeBgSpan = null
             activeFgSpan = null
+            geometryVersion++
 
+            b.tvAyahText.setText(sb, TextView.BufferType.SPANNABLE)
+            liveSpannable = b.tvAyahText.text as? Spannable
             applyHighlightToSpannable(ayah)
-            b.tvAyahText.setText(baseSpannable, TextView.BufferType.SPANNABLE)
 
             if (showTurkishMeal && ayah.translationTr.isNotBlank()) {
                 b.tvTranslationTr.visibility = View.VISIBLE
@@ -302,13 +336,14 @@ class AyahReadingAdapter(
                 bind(ayah)
                 return
             }
+            // In-place span update: no setText, no re-layout, only a cheap repaint.
             applyHighlightToSpannable(ayah)
-            b.tvAyahText.setText(baseSpannable, TextView.BufferType.SPANNABLE)
         }
 
         private fun applyHighlightToSpannable(ayah: AyahItem) {
-            activeBgSpan?.let { baseSpannable.removeSpan(it) }
-            activeFgSpan?.let { baseSpannable.removeSpan(it) }
+            val live = liveSpannable ?: return
+            activeBgSpan?.let { live.removeSpan(it) }
+            activeFgSpan?.let { live.removeSpan(it) }
             activeBgSpan = null
             activeFgSpan = null
 
@@ -316,8 +351,8 @@ class AyahReadingAdapter(
                 val range = wordRanges[activeWordIndex]
                 val bg = BackgroundColorSpan(highlightColor)
                 val fg = ForegroundColorSpan(inkColor)
-                baseSpannable.setSpan(bg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                baseSpannable.setSpan(fg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                live.setSpan(bg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                live.setSpan(fg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 activeBgSpan = bg
                 activeFgSpan = fg
             }
@@ -382,7 +417,7 @@ class AyahReadingAdapter(
         private var boundPageNumber: Int = -1
         private var pageSpans: List<PageWordSpan> = emptyList()
         private val spanLookup = HashMap<Long, IntRange>()
-        private var baseSpannable: SpannableStringBuilder = SpannableStringBuilder()
+        private var liveSpannable: Spannable? = null
         private var activeBgSpan: BackgroundColorSpan? = null
         private var activeFgSpan: ForegroundColorSpan? = null
 
@@ -472,13 +507,14 @@ class AyahReadingAdapter(
                 sb.setSpan(ForegroundColorSpan(emeraldColor), numStart, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
 
-            baseSpannable = sb
             pageSpans = spans
             activeBgSpan = null
             activeFgSpan = null
+            geometryVersion++
 
+            b.tvMushafPageText.setText(sb, TextView.BufferType.SPANNABLE)
+            liveSpannable = b.tvMushafPageText.text as? Spannable
             applyHighlightToSpannable()
-            b.tvMushafPageText.text = baseSpannable
 
             if (showTurkishMeal) {
                 val mealSb = StringBuilder()
@@ -505,21 +541,22 @@ class AyahReadingAdapter(
                 bind(row)
                 return
             }
+            // In-place span update: no setText, no re-layout of the whole page, only a repaint.
             applyHighlightToSpannable()
-            b.tvMushafPageText.text = baseSpannable
         }
 
         private fun applyHighlightToSpannable() {
-            activeBgSpan?.let { baseSpannable.removeSpan(it) }
-            activeFgSpan?.let { baseSpannable.removeSpan(it) }
+            val live = liveSpannable ?: return
+            activeBgSpan?.let { live.removeSpan(it) }
+            activeFgSpan?.let { live.removeSpan(it) }
             activeBgSpan = null
             activeFgSpan = null
 
             val range = spanLookup[packKey(activeGlobalIndex, activeWordIndex)] ?: return
             val bg = BackgroundColorSpan(highlightColor)
             val fg = ForegroundColorSpan(inkColor)
-            baseSpannable.setSpan(bg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            baseSpannable.setSpan(fg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            live.setSpan(bg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            live.setSpan(fg, range.first, range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             activeBgSpan = bg
             activeFgSpan = fg
         }
@@ -581,10 +618,112 @@ class AyahReadingAdapter(
         return (code in 0x064B..0x065F) || code == 0x0670 || (code in 0x06D6..0x06ED) || code == 0x0640
     }
 
+    /** Cached per-word geometry so the 30fps pointer glide never re-measures glyphs or allocates. */
+    private class WordGeometry {
+        var tv: TextView? = null
+        var layout: Layout? = null
+        var version = -1
+        var start = -1
+        var endExclusive = -1
+        var line = 0
+        var wordLeft = 0f
+        var wordRight = 0f
+        var clusterCount = 0
+        var totalWeight = 0f
+        var clusterWeights = FloatArray(48)
+        var clusterHi = FloatArray(48)
+        var clusterLo = FloatArray(48)
+        var valid = false
+    }
+
+    private val geometry = WordGeometry()
+    private var geometryVersion = 0
+
+    private fun buildGeometry(
+        g: WordGeometry,
+        tv: TextView,
+        layout: Layout,
+        text: CharSequence,
+        start: Int,
+        endExclusive: Int,
+        tempPath: Path,
+        tempRectF: RectF
+    ): Boolean {
+        g.valid = false
+        val line = layout.getLineForOffset(start)
+        val lineVisibleEnd = layout.getLineVisibleEnd(line)
+        val safeEnd = endExclusive.coerceAtMost(lineVisibleEnd).coerceAtLeast((start + 1).coerceAtMost(text.length))
+        if (safeEnd <= start) return false
+
+        tempPath.reset()
+        layout.getSelectionPath(start, safeEnd, tempPath)
+        tempPath.computeBounds(tempRectF, true)
+        if (tempRectF.isEmpty) {
+            val x1 = layout.getPrimaryHorizontal(start)
+            val x2 = if (safeEnd < layout.getLineEnd(line)) layout.getPrimaryHorizontal(safeEnd) else layout.getLineLeft(line)
+            tempRectF.set(minOf(x1, x2), layout.getLineTop(line).toFloat(), maxOf(x1, x2), layout.getLineBottom(line).toFloat())
+        }
+        val wordLeft = tempRectF.left
+        val wordRight = tempRectF.right
+
+        val capacity = safeEnd - start + 1
+        if (g.clusterWeights.size < capacity) {
+            g.clusterWeights = FloatArray(capacity)
+            g.clusterHi = FloatArray(capacity)
+            g.clusterLo = FloatArray(capacity)
+        }
+
+        var clusterCount = 0
+        var totalWeight = 0f
+        var i = start
+        while (i < safeEnd) {
+            val cStart = i
+            val base = text[i]
+            var w = if (base == '\u0671') 0.35f else 1.0f
+            if (base == 'ا' || base == 'و' || base == 'ي' || base == 'ى') {
+                w += 1.0f
+            }
+            i++
+            while (i < safeEnd && isArabicDiacritic(text[i])) {
+                when (text[i]) {
+                    '\u0653' -> w += 3.8f
+                    '\u0670' -> w += 1.6f
+                    '\u0651' -> w += 1.0f
+                }
+                i++
+            }
+            val cEnd = i
+            val xRight = layout.getPrimaryHorizontal(cStart).coerceIn(wordLeft, wordRight)
+            val xLeft = if (cEnd < layout.getLineEnd(line)) {
+                layout.getPrimaryHorizontal(cEnd).coerceIn(wordLeft, wordRight)
+            } else {
+                wordLeft
+            }
+            g.clusterWeights[clusterCount] = w
+            g.clusterHi[clusterCount] = maxOf(xRight, xLeft)
+            g.clusterLo[clusterCount] = minOf(xRight, xLeft)
+            totalWeight += w
+            clusterCount++
+        }
+
+        g.tv = tv
+        g.layout = layout
+        g.version = geometryVersion
+        g.start = start
+        g.endExclusive = endExclusive
+        g.line = line
+        g.wordLeft = wordLeft
+        g.wordRight = wordRight
+        g.clusterCount = clusterCount
+        g.totalWeight = totalWeight
+        g.valid = true
+        return true
+    }
+
     /**
      * Maps wordFraction (0..1) through Arabic Tajweed phonetic letter weights
-     * (elongations / maddah / shadda linger longer) and computes the exact visual X
-     * of the active letter inside Android's RTL Layout engine.
+     * (elongations / maddah / shadda linger longer) and returns the exact visual X
+     * of the active letter inside Android's RTL Layout engine. Heavy glyph geometry is cached per word.
      */
     private fun computeTajweedLetterAnchor(
         tv: TextView,
@@ -601,84 +740,39 @@ class AyahReadingAdapter(
         val endExclusive = (range.last + 1).coerceIn(start, text.length)
         if (start >= endExclusive) return null
 
-        val line = layout.getLineForOffset(start)
-        val lineVisibleEnd = layout.getLineVisibleEnd(line)
-        val safeEnd = endExclusive.coerceAtMost(lineVisibleEnd).coerceAtLeast((start + 1).coerceAtMost(text.length))
-
-        // Word visual bounding box in TextView coordinates
-        tempPath.reset()
-        layout.getSelectionPath(start, safeEnd, tempPath)
-        tempPath.computeBounds(tempRectF, true)
-        if (tempRectF.isEmpty) {
-            val x1 = layout.getPrimaryHorizontal(start)
-            val x2 = if (safeEnd < layout.getLineEnd(line)) layout.getPrimaryHorizontal(safeEnd) else layout.getLineLeft(line)
-            tempRectF.set(minOf(x1, x2), layout.getLineTop(line).toFloat(), maxOf(x1, x2), layout.getLineBottom(line).toFloat())
+        val g = geometry
+        if (!(g.valid && g.tv === tv && g.layout === layout && g.version == geometryVersion &&
+                g.start == start && g.endExclusive == endExclusive)
+        ) {
+            if (!buildGeometry(g, tv, layout, text, start, endExclusive, tempPath, tempRectF)) return null
         }
-        val wordLeft = tempRectF.left
-        val wordRight = tempRectF.right
 
-        // Group word characters into Arabic grapheme clusters (base letter + attached harakat)
-        val clusterStarts = IntArray(safeEnd - start + 1)
-        val clusterWeights = FloatArray(safeEnd - start)
-        var clusterCount = 0
-        var i = start
-        var totalWeight = 0f
-
-        while (i < safeEnd) {
-            val cStart = i
-            val base = text[i]
-            var w = if (base == '\u0671') 0.35f else 1.0f // Hamzat wasl is brief
-            if (base == 'ا' || base == 'و' || base == 'ي' || base == 'ى') {
-                w += 1.0f
-            }
-            i++
-            while (i < safeEnd && isArabicDiacritic(text[i])) {
-                when (text[i]) {
-                    '\u0653' -> w += 3.8f // Maddah (~4-6 counts elongation)
-                    '\u0670' -> w += 1.6f // Dagger alif (madd)
-                    '\u0651' -> w += 1.0f // Shadda (gemination)
-                }
-                i++
-            }
-            clusterStarts[clusterCount] = cStart
-            clusterWeights[clusterCount] = w
-            totalWeight += w
-            clusterCount++
-        }
-        clusterStarts[clusterCount] = safeEnd
-
+        val wordLeft = g.wordLeft
+        val wordRight = g.wordRight
         val f = wordFraction.coerceIn(0f, 1f)
-        val targetLocalX: Float = if (clusterCount <= 1 || totalWeight <= 0f) {
+        val targetLocalX: Float = if (g.clusterCount <= 1 || g.totalWeight <= 0f) {
             wordRight + (wordLeft - wordRight) * f
         } else {
-            val targetW = f * totalWeight
+            val targetW = f * g.totalWeight
             var acc = 0f
-            var activeIdx = clusterCount - 1
+            var activeIdx = g.clusterCount - 1
             var subFrac = 1f
-            for (c in 0 until clusterCount) {
-                val cw = clusterWeights[c]
-                if (targetW <= acc + cw || c == clusterCount - 1) {
+            for (c in 0 until g.clusterCount) {
+                val cw = g.clusterWeights[c]
+                if (targetW <= acc + cw || c == g.clusterCount - 1) {
                     activeIdx = c
                     subFrac = ((targetW - acc) / cw.coerceAtLeast(0.01f)).coerceIn(0f, 1f)
                     break
                 }
                 acc += cw
             }
-            val cStart = clusterStarts[activeIdx]
-            val cEnd = clusterStarts[activeIdx + 1]
-            val xRight = layout.getPrimaryHorizontal(cStart).coerceIn(wordLeft, wordRight)
-            val xLeft = if (cEnd < layout.getLineEnd(line)) {
-                layout.getPrimaryHorizontal(cEnd).coerceIn(wordLeft, wordRight)
-            } else {
-                wordLeft
-            }
-            val hi = maxOf(xRight, xLeft)
-            val lo = minOf(xRight, xLeft)
+            val hi = g.clusterHi[activeIdx]
+            val lo = g.clusterLo[activeIdx]
             (hi + (lo - hi) * subFrac).coerceIn(wordLeft, wordRight)
         }
 
         val localX = (targetLocalX + tv.totalPaddingLeft).toInt()
-        val localTopY = (layout.getLineTop(line) + tv.totalPaddingTop).toInt()
+        val localTopY = (layout.getLineTop(g.line) + tv.totalPaddingTop).toInt()
         tempRect.set(localX, localTopY, localX + 1, localTopY + 1)
         try {
             viewport.offsetDescendantRectToMyCoords(tv, tempRect)

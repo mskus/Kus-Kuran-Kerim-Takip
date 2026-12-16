@@ -216,6 +216,20 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optMealSourceDiyanet.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_DIYANET; renderMealSelection() }
         binding.optMealSourceElmalili.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_ELMALILI; renderMealSelection() }
         binding.optMealSourcePiris.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_PIRIS; renderMealSelection() }
+        binding.optMealSourceEn.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_EN_SAHIH; renderMealSelection() }
+        binding.optMealSourceDe.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_DE_BUBENHEIM; renderMealSelection() }
+        binding.optMealSourceFr.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_FR_HAMIDULLAH; renderMealSelection() }
+        binding.optMealSourceId.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_ID_KEMENAG; renderMealSelection() }
+        binding.optMealSourceRu.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_RU_KULIEV; renderMealSelection() }
+        binding.optMealSourceAz.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_AZ_MUSAYEV; renderMealSelection() }
+        binding.optMealSourceBs.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_BS_KORKUT; renderMealSelection() }
+        binding.btnToggleMoreMeals.setOnClickListener {
+            val showing = binding.groupMoreMeals.visibility == View.VISIBLE
+            binding.groupMoreMeals.visibility = if (showing) View.GONE else View.VISIBLE
+            binding.btnToggleMoreMeals.setText(
+                if (showing) R.string.settings_show_more_meals else R.string.settings_show_less_meals
+            )
+        }
         binding.btnMealSmall.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_SMALL; renderMealSelection() }
         binding.btnMealMedium.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_MEDIUM; renderMealSelection() }
         binding.btnMealLarge.setOnClickListener { prefs.mealFontSizeLevel = AppPrefs.MEAL_LARGE; renderMealSelection() }
@@ -433,6 +447,23 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optMealSourceDiyanet.isSelected = srcId == AppPrefs.MEAL_SOURCE_DIYANET
         binding.optMealSourceElmalili.isSelected = srcId == AppPrefs.MEAL_SOURCE_ELMALILI
         binding.optMealSourcePiris.isSelected = srcId == AppPrefs.MEAL_SOURCE_PIRIS
+        binding.optMealSourceEn.isSelected = srcId == AppPrefs.MEAL_SOURCE_EN_SAHIH
+        binding.optMealSourceDe.isSelected = srcId == AppPrefs.MEAL_SOURCE_DE_BUBENHEIM
+        binding.optMealSourceFr.isSelected = srcId == AppPrefs.MEAL_SOURCE_FR_HAMIDULLAH
+        binding.optMealSourceId.isSelected = srcId == AppPrefs.MEAL_SOURCE_ID_KEMENAG
+        binding.optMealSourceRu.isSelected = srcId == AppPrefs.MEAL_SOURCE_RU_KULIEV
+        binding.optMealSourceAz.isSelected = srcId == AppPrefs.MEAL_SOURCE_AZ_MUSAYEV
+        binding.optMealSourceBs.isSelected = srcId == AppPrefs.MEAL_SOURCE_BS_KORKUT
+
+        // Auto-expand other languages if a non-Turkish meal is currently active
+        if (srcId != AppPrefs.MEAL_SOURCE_DIYANET &&
+            srcId != AppPrefs.MEAL_SOURCE_ELMALILI &&
+            srcId != AppPrefs.MEAL_SOURCE_PIRIS &&
+            binding.groupMoreMeals.visibility != View.VISIBLE
+        ) {
+            binding.groupMoreMeals.visibility = View.VISIBLE
+            binding.btnToggleMoreMeals.setText(R.string.settings_show_less_meals)
+        }
 
         val mLevel = prefs.mealFontSizeLevel
         binding.btnMealSmall.isSelected = mLevel == AppPrefs.MEAL_SMALL
@@ -448,6 +479,34 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
             AppPrefs.MEAL_SOURCE_PIRIS -> Pair(
                 "Rahman ve Rahim Allah’ın adıyla...",
                 "Hamd, alemlerin Rab'bi Allah'a mahsustur."
+            )
+            AppPrefs.MEAL_SOURCE_EN_SAHIH -> Pair(
+                "In the name of Allāh, the Entirely Merciful, the Especially Merciful.",
+                "[All] praise is [due] to Allāh, Lord of the worlds -"
+            )
+            AppPrefs.MEAL_SOURCE_DE_BUBENHEIM -> Pair(
+                "Im Namen Allahs, des Allerbarmers, des Barmherzigen.",
+                "Alles Lob gehört Allah, dem Herrn der Welten,"
+            )
+            AppPrefs.MEAL_SOURCE_FR_HAMIDULLAH -> Pair(
+                "Au nom d’Allah, le Tout Miséricordieux, le Très Miséricordieux.",
+                "Louange à Allah, Seigneur de l’univers."
+            )
+            AppPrefs.MEAL_SOURCE_ID_KEMENAG -> Pair(
+                "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.",
+                "Segala puji bagi Allah, Tuhan seluruh alam,"
+            )
+            AppPrefs.MEAL_SOURCE_RU_KULIEV -> Pair(
+                "Во имя Аллаха, Милостивого, Милосердного!",
+                "Хвала Аллаху, Господу миров,"
+            )
+            AppPrefs.MEAL_SOURCE_AZ_MUSAYEV -> Pair(
+                "Mərhəmətli və Rəhmli Allahın adı ilə!",
+                "Həmd olsun aləmlərin Rəbbi Allaha,"
+            )
+            AppPrefs.MEAL_SOURCE_BS_KORKUT -> Pair(
+                "U ime Allaha, Milostivog, Samilosnog!",
+                "Tebe, Allaha, Gospodara svjetova, hvalimo,"
             )
             else -> Pair(
                 "Rahman ve Rahim olan Allah'ın adıyla:",

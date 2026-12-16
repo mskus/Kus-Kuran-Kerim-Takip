@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.annotation.FontRes
 import com.kuskurantakip.app.R
+import java.util.Locale
 
 class AppPrefs(context: Context) {
 
@@ -52,20 +53,27 @@ class AppPrefs(context: Context) {
         get() = prefs.getInt(KEY_MEAL_FONT_SIZE, MEAL_MEDIUM).coerceIn(MEAL_SMALL, MEAL_LARGE)
         set(value) = prefs.edit().putInt(KEY_MEAL_FONT_SIZE, value.coerceIn(MEAL_SMALL, MEAL_LARGE)).apply()
 
-    // Turkish Meal Source: 77=Diyanet (default), 52=Elmalılı Hamdi Yazır, 112=Şaban Piriş
+    // Meal Source across 8 languages (3 Turkish + 7 international offline translations)
     var mealSourceId: Int
         get() {
-            val saved = prefs.getInt(KEY_MEAL_SOURCE, MEAL_SOURCE_DIYANET)
-            return if (saved in VALID_MEAL_SOURCES) saved else MEAL_SOURCE_DIYANET
+            val saved = prefs.getInt(KEY_MEAL_SOURCE, defaultMealSourceForLocale())
+            return if (saved in VALID_MEAL_SOURCES) saved else defaultMealSourceForLocale()
         }
         set(value) = prefs.edit().putInt(
             KEY_MEAL_SOURCE,
-            if (value in VALID_MEAL_SOURCES) value else MEAL_SOURCE_DIYANET
+            if (value in VALID_MEAL_SOURCES) value else defaultMealSourceForLocale()
         ).apply()
 
     fun mealSourceDisplayName(): String = when (mealSourceId) {
         MEAL_SOURCE_ELMALILI -> "Elmalılı Hamdi Yazır"
         MEAL_SOURCE_PIRIS -> "Şaban Piriş"
+        MEAL_SOURCE_EN_SAHIH -> "English (Sahih Int.)"
+        MEAL_SOURCE_DE_BUBENHEIM -> "Deutsch (Bubenheim)"
+        MEAL_SOURCE_FR_HAMIDULLAH -> "Français (Hamidullah)"
+        MEAL_SOURCE_ID_KEMENAG -> "Bahasa Indonesia (Kemenag)"
+        MEAL_SOURCE_RU_KULIEV -> "Русский (Кулиев)"
+        MEAL_SOURCE_AZ_MUSAYEV -> "Azərbaycan (Musayev)"
+        MEAL_SOURCE_BS_KORKUT -> "Bosanski (Korkut)"
         else -> "Diyanet İşleri"
     }
 
@@ -205,12 +213,38 @@ class AppPrefs(context: Context) {
         const val MEAL_SOURCE_DIYANET = 77
         const val MEAL_SOURCE_ELMALILI = 52
         const val MEAL_SOURCE_PIRIS = 112
+        const val MEAL_SOURCE_EN_SAHIH = 20
+        const val MEAL_SOURCE_DE_BUBENHEIM = 27
+        const val MEAL_SOURCE_FR_HAMIDULLAH = 31
+        const val MEAL_SOURCE_ID_KEMENAG = 33
+        const val MEAL_SOURCE_RU_KULIEV = 45
+        const val MEAL_SOURCE_AZ_MUSAYEV = 75
+        const val MEAL_SOURCE_BS_KORKUT = 126
 
         private val VALID_MEAL_SOURCES = intArrayOf(
             MEAL_SOURCE_DIYANET,
             MEAL_SOURCE_ELMALILI,
-            MEAL_SOURCE_PIRIS
+            MEAL_SOURCE_PIRIS,
+            MEAL_SOURCE_EN_SAHIH,
+            MEAL_SOURCE_DE_BUBENHEIM,
+            MEAL_SOURCE_FR_HAMIDULLAH,
+            MEAL_SOURCE_ID_KEMENAG,
+            MEAL_SOURCE_RU_KULIEV,
+            MEAL_SOURCE_AZ_MUSAYEV,
+            MEAL_SOURCE_BS_KORKUT
         )
+
+        fun defaultMealSourceForLocale(): Int = when (Locale.getDefault().language.lowercase(Locale.US)) {
+            "tr" -> MEAL_SOURCE_DIYANET
+            "en" -> MEAL_SOURCE_EN_SAHIH
+            "de" -> MEAL_SOURCE_DE_BUBENHEIM
+            "fr" -> MEAL_SOURCE_FR_HAMIDULLAH
+            "in", "id" -> MEAL_SOURCE_ID_KEMENAG
+            "ru" -> MEAL_SOURCE_RU_KULIEV
+            "az" -> MEAL_SOURCE_AZ_MUSAYEV
+            "bs", "hr", "sr" -> MEAL_SOURCE_BS_KORKUT
+            else -> MEAL_SOURCE_DIYANET
+        }
 
         const val FONT_NOTO_NASKH = 0
         const val FONT_SCHEHERAZADE = 1

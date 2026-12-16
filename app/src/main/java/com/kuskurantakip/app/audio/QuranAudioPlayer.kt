@@ -12,6 +12,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -32,6 +33,7 @@ class QuranAudioPlayer(
 
     interface Listener {
         fun onPlaybackStateChanged(isPlaying: Boolean, isPreparing: Boolean)
+        fun onBufferingProgress(percent: Int, isStreaming: Boolean) {}
         fun onActiveWordChanged(globalIndex: Int, wordIndex: Int)
         fun onWordProgress(globalIndex: Int, wordIndex: Int, wordFraction: Float)
         fun onSurahCompleted(completedSurahId: Int)
@@ -43,9 +45,12 @@ class QuranAudioPlayer(
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private var exoPlayer: ExoPlayer? = null
+    private var localMediaSourceFactory: DefaultMediaSourceFactory? = null
+    private var streamMediaSourceFactory: DefaultMediaSourceFactory? = null
     private var loadedReciterId: Int = -1
     private var loadedSurahId: Int = -1
     private var loadedDataSource: String? = null
+    private var loadedIsStreaming: Boolean = false
     private var isPreparing: Boolean = false
     private var isPlayingInternal: Boolean = false
     private var playbackSpeed: Float = 1.0f
@@ -55,6 +60,16 @@ class QuranAudioPlayer(
     private var lastReportedGlobalIndex: Int = -1
     private var lastReportedWordIndex: Int = -1
     private var lastSaveTimeMs: Long = 0L
+
+    private val bufferPollRunnable = object : Runnable {
+        override fun run() {
+            val player = exoPlayer ?: return
+            if (!isPreparing) return
+            val pct = player.bufferedPercentage.coerceIn(0, 100)
+            listener.onBufferingProgress(pct, loadedIsStreaming)
+            mainHandler.postDelayed(this, BUFFER_POLL_INTERVAL_MS)
+        }
+    }
 
     private val pollRunnable = object : Runnable {
         override fun run() {
@@ -77,9 +92,11 @@ class QuranAudioPlayer(
                         isPreparing = true
                         isPlayingInternal = false
                         listener.onPlaybackStateChanged(isPlaying = false, isPreparing = true)
+                        startBufferPolling()
                     }
                 }
                 Player.STATE_READY -> {
+                    stopBufferPolling()
                     if (player.playWhenReady) {
                         isPreparing = false
                         isPlayingInternal = true
@@ -95,6 +112,7 @@ class QuranAudioPlayer(
                 }
                 Player.STATE_ENDED -> {
                     stopPolling()
+                    stopBufferPolling()
                     isPreparing = false
                     isPlayingInternal = false
                     val doneSurah = loadedSurahId
@@ -105,6 +123,7 @@ class QuranAudioPlayer(
                 }
                 Player.STATE_IDLE -> {
                     stopPolling()
+                    stopBufferPolling()
                     isPreparing = false
                     isPlayingInternal = false
                 }
@@ -113,6 +132,7 @@ class QuranAudioPlayer(
 
         override fun onPlayerError(error: PlaybackException) {
             stopPolling()
+            stopBufferPolling()
             isPreparing = false
             isPlayingInternal = false
             loadedSurahId = -1
@@ -140,17 +160,36 @@ class QuranAudioPlayer(
     private fun ensurePlayer(): ExoPlayer {
         exoPlayer?.let { return it }
 
-        val extractorsFactory = DefaultExtractorsFactory().setMp3ExtractorFlags(
+        // Local downloaded MP3s: index seeking is instant from flash storage and frame-accurate.
+        val localExtractors = DefaultExtractorsFactory().setMp3ExtractorFlags(
             Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING or Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING
         )
-        val mediaSourceFactory = DefaultMediaSourceFactory(appContext, extractorsFactory)
+        localMediaSourceFactory = DefaultMediaSourceFactory(appContext, localExtractors)
+
+        // Remote HTTP streams: NEVER enable FLAG_ENABLE_INDEX_SEEKING (it forces linear download up to seek pos!).
+        // Constant-bitrate Range seeking jumps directly to target byte offset in ~1-2s even mid-Baqarah.
+        val streamExtractors = DefaultExtractorsFactory().setMp3ExtractorFlags(
+            Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING
+        )
+        streamMediaSourceFactory = DefaultMediaSourceFactory(appContext, streamExtractors)
+
+        // Fast-start LoadControl: begin playback after just 1s of audio instead of waiting 2.5s+
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 12_000,
+                /* maxBufferMs = */ 30_000,
+                /* bufferForPlaybackMs = */ 900,
+                /* bufferForPlaybackAfterRebufferMs = */ 1_800
+            )
+            .build()
+
         val audioAttrs = AudioAttributes.Builder()
             .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH)
             .setUsage(C.USAGE_MEDIA)
             .build()
 
         return ExoPlayer.Builder(appContext)
-            .setMediaSourceFactory(mediaSourceFactory)
+            .setLoadControl(loadControl)
             .setAudioAttributes(audioAttrs, /* handleAudioFocus = */ true)
             .build()
             .also { player ->
@@ -167,6 +206,7 @@ class QuranAudioPlayer(
 
     fun resetLoadedTrack() {
         stopPolling()
+        stopBufferPolling()
         val wasActive = isPlayingInternal || isPreparing
         isPreparing = false
         isPlayingInternal = false
@@ -243,17 +283,26 @@ class QuranAudioPlayer(
         }
 
         stopPolling()
+        stopBufferPolling()
         loadedReciterId = reciterId
         loadedSurahId = surah.id
         loadedDataSource = dataSource
+        loadedIsStreaming = !useLocal
         isPreparing = true
         isPlayingInternal = false
         listener.onPlaybackStateChanged(isPlaying = false, isPreparing = true)
+        startBufferPolling()
 
         val uri = if (useLocal) Uri.fromFile(File(dataSource)) else Uri.parse(dataSource)
+        val mediaItem = MediaItem.fromUri(uri)
+        val factory = if (useLocal) localMediaSourceFactory else streamMediaSourceFactory
         player.stop()
         player.clearMediaItems()
-        player.setMediaItem(MediaItem.fromUri(uri), startMs.toLong())
+        if (factory != null) {
+            player.setMediaSource(factory.createMediaSource(mediaItem), startMs.toLong())
+        } else {
+            player.setMediaItem(mediaItem, startMs.toLong())
+        }
         player.prepare()
         player.playWhenReady = true
     }
@@ -272,6 +321,7 @@ class QuranAudioPlayer(
 
     fun pause() {
         stopPolling()
+        stopBufferPolling()
         val wasActive = isPlayingInternal || isPreparing
         isPlayingInternal = false
         isPreparing = false
@@ -286,6 +336,7 @@ class QuranAudioPlayer(
 
     fun release() {
         stopPolling()
+        stopBufferPolling()
         isPlayingInternal = false
         isPreparing = false
         loadedSurahId = -1
@@ -296,6 +347,15 @@ class QuranAudioPlayer(
             player.release()
         }
         exoPlayer = null
+    }
+
+    private fun startBufferPolling() {
+        stopBufferPolling()
+        mainHandler.post(bufferPollRunnable)
+    }
+
+    private fun stopBufferPolling() {
+        mainHandler.removeCallbacks(bufferPollRunnable)
     }
 
     private fun startPolling() {
@@ -354,6 +414,7 @@ class QuranAudioPlayer(
 
     companion object {
         private const val POLL_INTERVAL_MS = 33L
+        private const val BUFFER_POLL_INTERVAL_MS = 200L
         private const val SAVE_INTERVAL_MS = 2000L
     }
 }

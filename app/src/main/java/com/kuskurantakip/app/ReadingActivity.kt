@@ -68,6 +68,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     private var lastProgressQuant: Int = -1
     private var lastProgressGlobal: Int = -1
     private var lastProgressWord: Int = -1
+    private var promoDismissedForJuz: Int = -1
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +111,22 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         }
         binding.layoutErrorBanner.setOnClickListener {
             hideErrorBanner()
+        }
+        binding.btnDownloadPromoClose.setOnClickListener {
+            promoDismissedForJuz = currentJuzNumber
+            binding.layoutDownloadPromo.visibility = View.GONE
+        }
+        binding.btnDownloadPromoAction.setOnClickListener {
+            binding.layoutDownloadPromo.visibility = View.GONE
+            val surahs = surahMap.values.sortedBy { it.id }
+            if (surahs.isNotEmpty()) {
+                AudioDownloadManager.startDownload(this, prefs.reciterId, surahs)
+            } else {
+                val intent = Intent(this, SettingsActivity::class.java).apply {
+                    putExtra(SettingsActivity.EXTRA_FOCUS_DOWNLOADS, true)
+                }
+                startActivity(intent)
+            }
         }
         binding.btnPlayStop.setOnClickListener {
             hideErrorBanner()
@@ -160,6 +177,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     override fun onProgressChanged(state: AudioDownloadManager.ProgressState) {
         if (isFinishing || isDestroyed) return
         if (state.isDownloading) {
+            binding.layoutDownloadPromo.visibility = View.GONE
             binding.btnPlayStop.visibility = View.GONE
             binding.layoutBottomDownloadBar.visibility = View.VISIBLE
             binding.pbBottomDownload.progress = state.percent
@@ -167,6 +185,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         } else {
             binding.layoutBottomDownloadBar.visibility = View.GONE
             binding.btnPlayStop.visibility = View.VISIBLE
+            refreshDownloadPromo()
         }
     }
 
@@ -222,6 +241,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                 ayahsBySurah = bySurah
                 surahMap = surahs
                 surahOrderInJuz = bySurah.keys.toList()
+                refreshDownloadPromo()
                 val shouldAutoPlay = pendingAutoPlayAfterLoad
                 pendingAutoPlayAfterLoad = false
                 if (shouldAutoPlay) {
@@ -346,6 +366,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                 ayahsBySurah = bySurah
                 surahMap = surahs
                 surahOrderInJuz = bySurah.keys.toList()
+                refreshDownloadPromo()
 
                 adapter.submitRows(rows, fontSp, fontRes, lineMult, showMeal, mealSp)
                 adapter.setActiveWord(activeGlobalIndex, activeWordIndex)
@@ -442,6 +463,9 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
             isPreparing -> {
                 binding.btnPlayStop.setBackgroundResource(R.drawable.bg_button_emerald)
                 binding.pbPlayLoading.visibility = View.VISIBLE
+                binding.pbPlayLoading.isIndeterminate = true
+                binding.tvPlayLoadingHint.visibility = View.VISIBLE
+                binding.tvPlayLoadingHint.text = "Ses sunucusuna bağlanıyor…"
                 binding.ivPlayStopIcon.visibility = View.GONE
                 binding.tvPlayStopLabel.text = getString(R.string.reading_loading)
                 keepScreenOn()
@@ -450,6 +474,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                 hideErrorBanner()
                 binding.btnPlayStop.setBackgroundResource(R.drawable.bg_button_ruby)
                 binding.pbPlayLoading.visibility = View.GONE
+                binding.tvPlayLoadingHint.visibility = View.GONE
                 binding.ivPlayStopIcon.visibility = View.VISIBLE
                 binding.ivPlayStopIcon.setImageResource(R.drawable.ic_stop)
                 binding.tvPlayStopLabel.text = getString(R.string.reading_stop)
@@ -458,10 +483,56 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
             else -> {
                 binding.btnPlayStop.setBackgroundResource(R.drawable.bg_button_emerald)
                 binding.pbPlayLoading.visibility = View.GONE
+                binding.tvPlayLoadingHint.visibility = View.GONE
                 binding.ivPlayStopIcon.visibility = View.VISIBLE
                 binding.ivPlayStopIcon.setImageResource(R.drawable.ic_play)
                 binding.tvPlayStopLabel.text = getString(R.string.reading_play)
                 clearKeepScreenOn()
+            }
+        }
+    }
+
+    override fun onBufferingProgress(percent: Int, isStreaming: Boolean) {
+        if (isFinishing || isDestroyed || !audioPlayer.isLoading) return
+        if (percent > 0) {
+            binding.pbPlayLoading.isIndeterminate = false
+            binding.pbPlayLoading.progress = percent
+            binding.tvPlayLoadingHint.text = if (isStreaming) {
+                "İnternetten hazırlanıyor… %$percent"
+            } else {
+                "Ses hazırlanıyor… %$percent"
+            }
+        } else {
+            binding.pbPlayLoading.isIndeterminate = true
+            binding.tvPlayLoadingHint.text = if (isStreaming) {
+                "Sunucuya bağlanıyor… (Cüzü indirirseniz anında açılır)"
+            } else {
+                "Ses hazırlanıyor…"
+            }
+        }
+    }
+
+    private fun refreshDownloadPromo() {
+        val juzNum = currentJuzNumber
+        if (promoDismissedForJuz == juzNum || AudioDownloadManager.currentState.isDownloading) {
+            binding.layoutDownloadPromo.visibility = View.GONE
+            return
+        }
+        val surahs = surahMap.values.toList()
+        if (surahs.isEmpty()) return
+        val reciterId = prefs.reciterId
+        ioExecutor.execute {
+            val missingBytes = AudioDownloadManager.requiredBytesForSurahs(this, reciterId, surahs)
+            runOnUiThread {
+                if (isFinishing || isDestroyed || juzNum != currentJuzNumber) return@runOnUiThread
+                if (missingBytes > 0L && promoDismissedForJuz != juzNum && !AudioDownloadManager.currentState.isDownloading) {
+                    val sizeStr = AudioDownloadManager.formatBytes(missingBytes)
+                    binding.tvDownloadPromoTitle.text = "$juzNum. Cüzü indir ($sizeStr)"
+                    binding.tvDownloadPromoSub.text = "Beklemeden 0 saniyede ve internetsiz dinleyin."
+                    binding.layoutDownloadPromo.visibility = View.VISIBLE
+                } else {
+                    binding.layoutDownloadPromo.visibility = View.GONE
+                }
             }
         }
     }

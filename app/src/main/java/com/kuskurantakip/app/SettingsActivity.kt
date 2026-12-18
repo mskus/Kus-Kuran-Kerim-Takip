@@ -196,6 +196,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optLangRu.setOnClickListener { selectAppLanguage(AppPrefs.LANG_RU) }
         binding.optLangAz.setOnClickListener { selectAppLanguage(AppPrefs.LANG_AZ) }
         binding.optLangBs.setOnClickListener { selectAppLanguage(AppPrefs.LANG_BS) }
+        binding.optLangAr.setOnClickListener { selectAppLanguage(AppPrefs.LANG_AR) }
+        binding.optLangUr.setOnClickListener { selectAppLanguage(AppPrefs.LANG_UR) }
+        binding.optLangHi.setOnClickListener { selectAppLanguage(AppPrefs.LANG_HI) }
+        binding.optLangBn.setOnClickListener { selectAppLanguage(AppPrefs.LANG_BN) }
+        binding.optLangFa.setOnClickListener { selectAppLanguage(AppPrefs.LANG_FA) }
+        binding.optLangHa.setOnClickListener { selectAppLanguage(AppPrefs.LANG_HA) }
+        binding.optLangUz.setOnClickListener { selectAppLanguage(AppPrefs.LANG_UZ) }
+        binding.optLangMs.setOnClickListener { selectAppLanguage(AppPrefs.LANG_MS) }
+        binding.optLangKk.setOnClickListener { selectAppLanguage(AppPrefs.LANG_KK) }
 
         // Typography: Font Size
         binding.btnFontSmall.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_SMALL; renderFontSelection() }
@@ -237,6 +246,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optMealSourceRu.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_RU_KULIEV; renderMealSelection() }
         binding.optMealSourceAz.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_AZ_MUSAYEV; renderMealSelection() }
         binding.optMealSourceBs.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_BS_KORKUT; renderMealSelection() }
+        binding.optMealSourceAr.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_AR_MUYASSAR; renderMealSelection() }
+        binding.optMealSourceUr.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_UR_JUNAGARHI; renderMealSelection() }
+        binding.optMealSourceHi.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_HI_AZIZUL; renderMealSelection() }
+        binding.optMealSourceBn.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_BN_TAISIRUL; renderMealSelection() }
+        binding.optMealSourceFa.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_FA_ISLAMHOUSE; renderMealSelection() }
+        binding.optMealSourceHa.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_HA_GUMI; renderMealSelection() }
+        binding.optMealSourceUz.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_UZ_SODIK; renderMealSelection() }
+        binding.optMealSourceMs.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_MS_BASMEIH; renderMealSelection() }
+        binding.optMealSourceKk.setOnClickListener { prefs.mealSourceId = AppPrefs.MEAL_SOURCE_KK_ALTAI; renderMealSelection() }
         binding.btnToggleMoreMeals.setOnClickListener {
             val showing = binding.groupMoreMeals.visibility == View.VISIBLE
             binding.groupMoreMeals.visibility = if (showing) View.GONE else View.VISIBLE
@@ -429,6 +447,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optLangRu.isSelected = tag == AppPrefs.LANG_RU
         binding.optLangAz.isSelected = tag == AppPrefs.LANG_AZ
         binding.optLangBs.isSelected = tag == AppPrefs.LANG_BS
+        binding.optLangAr.isSelected = tag == AppPrefs.LANG_AR
+        binding.optLangUr.isSelected = tag == AppPrefs.LANG_UR
+        binding.optLangHi.isSelected = tag == AppPrefs.LANG_HI
+        binding.optLangBn.isSelected = tag == AppPrefs.LANG_BN
+        binding.optLangFa.isSelected = tag == AppPrefs.LANG_FA
+        binding.optLangHa.isSelected = tag == AppPrefs.LANG_HA
+        binding.optLangUz.isSelected = tag == AppPrefs.LANG_UZ
+        binding.optLangMs.isSelected = tag == AppPrefs.LANG_MS
+        binding.optLangKk.isSelected = tag == AppPrefs.LANG_KK
     }
 
     /**
@@ -446,6 +473,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
             AppPrefs.LANG_RU -> binding.optMealSourceRu
             AppPrefs.LANG_AZ -> binding.optMealSourceAz
             AppPrefs.LANG_BS -> binding.optMealSourceBs
+            AppPrefs.LANG_AR -> binding.optMealSourceAr
+            AppPrefs.LANG_UR -> binding.optMealSourceUr
+            AppPrefs.LANG_HI -> binding.optMealSourceHi
+            AppPrefs.LANG_BN -> binding.optMealSourceBn
+            AppPrefs.LANG_FA -> binding.optMealSourceFa
+            AppPrefs.LANG_HA -> binding.optMealSourceHa
+            AppPrefs.LANG_UZ -> binding.optMealSourceUz
+            AppPrefs.LANG_MS -> binding.optMealSourceMs
+            AppPrefs.LANG_KK -> binding.optMealSourceKk
             else -> return
         }
         val targetParent = binding.optMealSourceDiyanet.parent as? android.view.ViewGroup ?: return
@@ -519,6 +555,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.optMealSourceRu.isSelected = srcId == AppPrefs.MEAL_SOURCE_RU_KULIEV
         binding.optMealSourceAz.isSelected = srcId == AppPrefs.MEAL_SOURCE_AZ_MUSAYEV
         binding.optMealSourceBs.isSelected = srcId == AppPrefs.MEAL_SOURCE_BS_KORKUT
+        binding.optMealSourceAr.isSelected = srcId == AppPrefs.MEAL_SOURCE_AR_MUYASSAR
+        binding.optMealSourceUr.isSelected = srcId == AppPrefs.MEAL_SOURCE_UR_JUNAGARHI
+        binding.optMealSourceHi.isSelected = srcId == AppPrefs.MEAL_SOURCE_HI_AZIZUL
+        binding.optMealSourceBn.isSelected = srcId == AppPrefs.MEAL_SOURCE_BN_TAISIRUL
+        binding.optMealSourceFa.isSelected = srcId == AppPrefs.MEAL_SOURCE_FA_ISLAMHOUSE
+        binding.optMealSourceHa.isSelected = srcId == AppPrefs.MEAL_SOURCE_HA_GUMI
+        binding.optMealSourceUz.isSelected = srcId == AppPrefs.MEAL_SOURCE_UZ_SODIK
+        binding.optMealSourceMs.isSelected = srcId == AppPrefs.MEAL_SOURCE_MS_BASMEIH
+        binding.optMealSourceKk.isSelected = srcId == AppPrefs.MEAL_SOURCE_KK_ALTAI
 
         // Auto-expand other languages if a non-Turkish meal is currently active
         if (srcId != AppPrefs.MEAL_SOURCE_DIYANET &&
@@ -572,6 +617,42 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
             AppPrefs.MEAL_SOURCE_BS_KORKUT -> Pair(
                 "U ime Allaha, Milostivog, Samilosnog!",
                 "Tebe, Allaha, Gospodara svjetova, hvalimo,"
+            )
+            AppPrefs.MEAL_SOURCE_AR_MUYASSAR -> Pair(
+                "أبتدئ قراءة القرآن باسم الله مستعيناً به، اللهِ عَلَمٌ على الرب تبارك وتعالى.",
+                "الثناء على الله بصفاته التي كلُّها أوصاف كمال."
+            )
+            AppPrefs.MEAL_SOURCE_UR_JUNAGARHI -> Pair(
+                "شروع کرتا ہوں اللہ تعالیٰ کے نام سے جو بڑا مہربان نہایت رحم والا ہے۔",
+                "سب تعریف اللہ تعالیٰ کے لیے ہے جو تمام جہانوں کا پالنے والا ہے۔"
+            )
+            AppPrefs.MEAL_SOURCE_HI_AZIZUL -> Pair(
+                "अल्लाह के नाम से, जो अत्यंत दयावान्, असीम दया वाला है।",
+                "सब प्रशंसा अल्लाह के लिए है, जो समस्त संसार का पालनहार है।"
+            )
+            AppPrefs.MEAL_SOURCE_BN_TAISIRUL -> Pair(
+                "পরম করুণাময় অসীম দয়াময় আল্লাহর নামে।",
+                "সমস্ত প্রশংসা আল্লাহর জন্য, যিনি সকল সৃষ্টির প্রতিপালক।"
+            )
+            AppPrefs.MEAL_SOURCE_FA_ISLAMHOUSE -> Pair(
+                "به نام الله بخشندۀ مهربان",
+                "ستایش مخصوص الله، پروردگار جهانیان است."
+            )
+            AppPrefs.MEAL_SOURCE_HA_GUMI -> Pair(
+                "Da sũnan Allah, Mai rahama, Mai jin ƙai.",
+                "Gõdiya ta tabbata ga Allah, Ubangijin halittu."
+            )
+            AppPrefs.MEAL_SOURCE_UZ_SODIK -> Pair(
+                "Меҳрибон ва раҳмли Аллоҳнинг номи билан бошлайман.",
+                "Барча ҳамду санолар оламларнинг Робби Аллоҳга бўлсин."
+            )
+            AppPrefs.MEAL_SOURCE_MS_BASMEIH -> Pair(
+                "Dengan nama Allah, Yang Maha Pemurah, lagi Maha Mengasihani.",
+                "Segala puji tertentu bagi Allah, Tuhan yang memelihara sekalian alam."
+            )
+            AppPrefs.MEAL_SOURCE_KK_ALTAI -> Pair(
+                "Аса Қайырымды, ерекше Мейірімді Аллаһтың атымен.",
+                "Барлық мақтау бүкіл әлемнің Раббысы Аллаһқа тән."
             )
             else -> Pair(
                 "Rahman ve Rahim olan Allah'ın adıyla:",

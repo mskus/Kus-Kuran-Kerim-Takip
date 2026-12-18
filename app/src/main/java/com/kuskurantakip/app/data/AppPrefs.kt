@@ -76,6 +76,15 @@ class AppPrefs(context: Context) {
             "ru" -> LANG_RU
             "az" -> LANG_AZ
             "bs", "hr", "sr" -> LANG_BS
+            "ar" -> LANG_AR
+            "ur" -> LANG_UR
+            "hi" -> LANG_HI
+            "bn" -> LANG_BN
+            "fa" -> LANG_FA
+            "ha" -> LANG_HA
+            "uz" -> LANG_UZ
+            "ms" -> LANG_MS
+            "kk" -> LANG_KK
             else -> LANG_TR
         }
     }
@@ -83,12 +92,21 @@ class AppPrefs(context: Context) {
     fun appLanguageDisplayName(autoLabel: String = "Otomatik"): String = when (appLanguageTag) {
         LANG_TR -> "Türkçe"
         LANG_EN -> "English"
+        LANG_AR -> "العربية"
+        LANG_UR -> "اردو"
+        LANG_HI -> "हिन्दी"
+        LANG_BN -> "বাংলা"
+        LANG_FA -> "فارسی"
+        LANG_ID -> "Bahasa Indonesia"
+        LANG_MS -> "Bahasa Melayu"
         LANG_DE -> "Deutsch"
         LANG_FR -> "Français"
-        LANG_ID -> "Bahasa Indonesia"
         LANG_RU -> "Русский"
+        LANG_UZ -> "Oʻzbekcha"
+        LANG_KK -> "Қазақша"
         LANG_AZ -> "Azərbaycan"
         LANG_BS -> "Bosanski"
+        LANG_HA -> "Hausa"
         else -> autoLabel
     }
 
@@ -117,6 +135,15 @@ class AppPrefs(context: Context) {
         MEAL_SOURCE_RU_KULIEV -> "Русский (Кулиев)"
         MEAL_SOURCE_AZ_MUSAYEV -> "Azərbaycan (Musayev)"
         MEAL_SOURCE_BS_KORKUT -> "Bosanski (Korkut)"
+        MEAL_SOURCE_AR_MUYASSAR -> "العربية (التفسير الميسر)"
+        MEAL_SOURCE_UR_JUNAGARHI -> "اردو (جوناگڑھی)"
+        MEAL_SOURCE_HI_AZIZUL -> "हिन्दी (अज़ीज़ुल हक़)"
+        MEAL_SOURCE_BN_TAISIRUL -> "বাংলা (তাইসিরুল কুরআন)"
+        MEAL_SOURCE_FA_ISLAMHOUSE -> "فارسی (IslamHouse)"
+        MEAL_SOURCE_HA_GUMI -> "Hausa (Abubakar Gumi)"
+        MEAL_SOURCE_UZ_SODIK -> "Oʻzbekcha (Muhammad Sodiq)"
+        MEAL_SOURCE_MS_BASMEIH -> "Bahasa Melayu (Basmeih)"
+        MEAL_SOURCE_KK_ALTAI -> "Қазақша (Халифа Алтай)"
         else -> "Diyanet İşleri"
     }
 
@@ -252,9 +279,19 @@ class AppPrefs(context: Context) {
         const val LANG_RU = "ru"
         const val LANG_AZ = "az"
         const val LANG_BS = "bs"
+        const val LANG_AR = "ar"
+        const val LANG_UR = "ur"
+        const val LANG_HI = "hi"
+        const val LANG_BN = "bn"
+        const val LANG_FA = "fa"
+        const val LANG_HA = "ha"
+        const val LANG_UZ = "uz"
+        const val LANG_MS = "ms"
+        const val LANG_KK = "kk"
 
         private val VALID_LANG_TAGS = arrayOf(
-            LANG_AUTO, LANG_TR, LANG_EN, LANG_DE, LANG_FR, LANG_ID, LANG_RU, LANG_AZ, LANG_BS
+            LANG_AUTO, LANG_TR, LANG_EN, LANG_DE, LANG_FR, LANG_ID, LANG_RU, LANG_AZ, LANG_BS,
+            LANG_AR, LANG_UR, LANG_HI, LANG_BN, LANG_FA, LANG_HA, LANG_UZ, LANG_MS, LANG_KK
         )
 
         const val THEME_LIGHT = 0
@@ -278,6 +315,15 @@ class AppPrefs(context: Context) {
         const val MEAL_SOURCE_RU_KULIEV = 45
         const val MEAL_SOURCE_AZ_MUSAYEV = 75
         const val MEAL_SOURCE_BS_KORKUT = 126
+        const val MEAL_SOURCE_AR_MUYASSAR = 16
+        const val MEAL_SOURCE_UR_JUNAGARHI = 54
+        const val MEAL_SOURCE_HI_AZIZUL = 122
+        const val MEAL_SOURCE_BN_TAISIRUL = 161
+        const val MEAL_SOURCE_FA_ISLAMHOUSE = 135
+        const val MEAL_SOURCE_HA_GUMI = 32
+        const val MEAL_SOURCE_UZ_SODIK = 127
+        const val MEAL_SOURCE_MS_BASMEIH = 39
+        const val MEAL_SOURCE_KK_ALTAI = 113
 
         private val VALID_MEAL_SOURCES = intArrayOf(
             MEAL_SOURCE_DIYANET,
@@ -289,7 +335,16 @@ class AppPrefs(context: Context) {
             MEAL_SOURCE_ID_KEMENAG,
             MEAL_SOURCE_RU_KULIEV,
             MEAL_SOURCE_AZ_MUSAYEV,
-            MEAL_SOURCE_BS_KORKUT
+            MEAL_SOURCE_BS_KORKUT,
+            MEAL_SOURCE_AR_MUYASSAR,
+            MEAL_SOURCE_UR_JUNAGARHI,
+            MEAL_SOURCE_HI_AZIZUL,
+            MEAL_SOURCE_BN_TAISIRUL,
+            MEAL_SOURCE_FA_ISLAMHOUSE,
+            MEAL_SOURCE_HA_GUMI,
+            MEAL_SOURCE_UZ_SODIK,
+            MEAL_SOURCE_MS_BASMEIH,
+            MEAL_SOURCE_KK_ALTAI
         )
 
         fun defaultMealSourceForTag(langTag: String): Int {
@@ -304,6 +359,15 @@ class AppPrefs(context: Context) {
                 "ru" -> MEAL_SOURCE_RU_KULIEV
                 "az" -> MEAL_SOURCE_AZ_MUSAYEV
                 "bs", "hr", "sr" -> MEAL_SOURCE_BS_KORKUT
+                "ar" -> MEAL_SOURCE_AR_MUYASSAR
+                "ur" -> MEAL_SOURCE_UR_JUNAGARHI
+                "hi" -> MEAL_SOURCE_HI_AZIZUL
+                "bn" -> MEAL_SOURCE_BN_TAISIRUL
+                "fa" -> MEAL_SOURCE_FA_ISLAMHOUSE
+                "ha" -> MEAL_SOURCE_HA_GUMI
+                "uz" -> MEAL_SOURCE_UZ_SODIK
+                "ms" -> MEAL_SOURCE_MS_BASMEIH
+                "kk" -> MEAL_SOURCE_KK_ALTAI
                 else -> MEAL_SOURCE_DIYANET
             }
         }

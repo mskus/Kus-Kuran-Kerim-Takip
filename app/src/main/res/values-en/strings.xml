@@ -51,7 +51,7 @@
     <string name="settings_show_less_fonts">Show fewer fonts</string>
     <string name="settings_show_more_reciters">Show more reciters (+3)</string>
     <string name="settings_show_less_reciters">Show fewer reciters</string>
-    <string name="settings_show_more_meals">Show more languages (+7)</string>
+    <string name="settings_show_more_meals">Show more languages (+16)</string>
     <string name="settings_show_less_meals">Hide other languages</string>
     <string name="settings_live_preview_label">Live Preview</string>
     <string name="settings_meal_source_title">Translation Source</string>

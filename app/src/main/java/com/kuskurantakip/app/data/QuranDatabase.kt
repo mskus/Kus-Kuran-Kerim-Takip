@@ -281,7 +281,7 @@ class QuranDatabase private constructor(context: Context) {
         private const val DB_NAME = "quran.db"
         private const val META_PREFS = "quran_db_meta"
         private const val KEY_DB_VERSION = "db_asset_version"
-        private const val DB_ASSET_VERSION = 9
+        private const val DB_ASSET_VERSION = 10
 
         @Volatile
         private var instance: QuranDatabase? = null

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger
 class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
 
     private enum class Section {
-        HUB, TYPOGRAPHY, MEAL, AUDIO, DOWNLOADS, THEME, CREDITS
+        HUB, TYPOGRAPHY, MEAL, AUDIO, DOWNLOADS, THEME, LANGUAGE, CREDITS
     }
 
     private lateinit var binding: ActivitySettingsBinding
@@ -130,6 +130,7 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.panelAudio.visibility = if (section == Section.AUDIO) View.VISIBLE else View.GONE
         binding.panelDownloadsScreen.visibility = if (section == Section.DOWNLOADS) View.VISIBLE else View.GONE
         binding.panelTheme.visibility = if (section == Section.THEME) View.VISIBLE else View.GONE
+        binding.panelLanguage.visibility = if (section == Section.LANGUAGE) View.VISIBLE else View.GONE
         binding.panelCredits.visibility = if (section == Section.CREDITS) View.VISIBLE else View.GONE
 
         binding.tvSettingsTitle.setText(
@@ -140,6 +141,7 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
                 Section.AUDIO -> R.string.settings_cat_audio
                 Section.DOWNLOADS -> R.string.settings_cat_downloads
                 Section.THEME -> R.string.settings_cat_theme
+                Section.LANGUAGE -> R.string.settings_cat_language
                 Section.CREDITS -> R.string.settings_cat_credits
             }
         )
@@ -181,7 +183,19 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.catAudio.setOnClickListener { showSection(Section.AUDIO) }
         binding.catDownloads.setOnClickListener { showSection(Section.DOWNLOADS) }
         binding.catTheme.setOnClickListener { showSection(Section.THEME) }
+        binding.catLanguage.setOnClickListener { showSection(Section.LANGUAGE) }
         binding.catCredits.setOnClickListener { showSection(Section.CREDITS) }
+
+        // App Language selection (auto-syncs default meal translation to selected language)
+        binding.optLangAuto.setOnClickListener { selectAppLanguage(AppPrefs.LANG_AUTO) }
+        binding.optLangTr.setOnClickListener { selectAppLanguage(AppPrefs.LANG_TR) }
+        binding.optLangEn.setOnClickListener { selectAppLanguage(AppPrefs.LANG_EN) }
+        binding.optLangDe.setOnClickListener { selectAppLanguage(AppPrefs.LANG_DE) }
+        binding.optLangFr.setOnClickListener { selectAppLanguage(AppPrefs.LANG_FR) }
+        binding.optLangId.setOnClickListener { selectAppLanguage(AppPrefs.LANG_ID) }
+        binding.optLangRu.setOnClickListener { selectAppLanguage(AppPrefs.LANG_RU) }
+        binding.optLangAz.setOnClickListener { selectAppLanguage(AppPrefs.LANG_AZ) }
+        binding.optLangBs.setOnClickListener { selectAppLanguage(AppPrefs.LANG_BS) }
 
         // Typography: Font Size
         binding.btnFontSmall.setOnClickListener { prefs.fontSizeLevel = AppPrefs.FONT_SMALL; renderFontSelection() }
@@ -390,7 +404,57 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         renderAudioModeSelection()
         renderSpeedSelection()
         renderThemeSelection()
+        renderLanguageSelection()
+        prioritizeDeviceLanguageMealOption()
         updateHubSummaries()
+    }
+
+    private fun selectAppLanguage(langTag: String) {
+        prefs.appLanguageTag = langTag
+        prefs.mealSourceId = AppPrefs.defaultMealSourceForTag(langTag)
+        renderLanguageSelection()
+        renderMealSelection()
+        updateHubSummaries()
+        KusKuranApp.applyAppLanguage(langTag)
+    }
+
+    private fun renderLanguageSelection() {
+        val tag = prefs.appLanguageTag
+        binding.optLangAuto.isSelected = tag == AppPrefs.LANG_AUTO
+        binding.optLangTr.isSelected = tag == AppPrefs.LANG_TR
+        binding.optLangEn.isSelected = tag == AppPrefs.LANG_EN
+        binding.optLangDe.isSelected = tag == AppPrefs.LANG_DE
+        binding.optLangFr.isSelected = tag == AppPrefs.LANG_FR
+        binding.optLangId.isSelected = tag == AppPrefs.LANG_ID
+        binding.optLangRu.isSelected = tag == AppPrefs.LANG_RU
+        binding.optLangAz.isSelected = tag == AppPrefs.LANG_AZ
+        binding.optLangBs.isSelected = tag == AppPrefs.LANG_BS
+    }
+
+    /**
+     * Promotes the device/app language's native meal option to the very top of the meal source list
+     * when the active language is non-Turkish, so users immediately see their own language first.
+     */
+    private fun prioritizeDeviceLanguageMealOption() {
+        val lang = prefs.effectiveLanguageCode()
+        if (lang == AppPrefs.LANG_TR) return
+        val preferredView: View = when (lang) {
+            AppPrefs.LANG_EN -> binding.optMealSourceEn
+            AppPrefs.LANG_DE -> binding.optMealSourceDe
+            AppPrefs.LANG_FR -> binding.optMealSourceFr
+            AppPrefs.LANG_ID -> binding.optMealSourceId
+            AppPrefs.LANG_RU -> binding.optMealSourceRu
+            AppPrefs.LANG_AZ -> binding.optMealSourceAz
+            AppPrefs.LANG_BS -> binding.optMealSourceBs
+            else -> return
+        }
+        val targetParent = binding.optMealSourceDiyanet.parent as? android.view.ViewGroup ?: return
+        val currentParent = preferredView.parent as? android.view.ViewGroup ?: return
+        val insertIndex = targetParent.indexOfChild(binding.optMealSourceDiyanet)
+        if (insertIndex < 0) return
+        if (currentParent === targetParent && targetParent.indexOfChild(preferredView) == insertIndex) return
+        currentParent.removeView(preferredView)
+        targetParent.addView(preferredView, insertIndex)
     }
 
     private fun updateHubSummaries() {
@@ -416,6 +480,7 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         }
 
         binding.tvHubThemeSummary.text = prefs.themeDisplayName()
+        binding.tvHubLanguageSummary.text = prefs.appLanguageDisplayName(getString(R.string.settings_language_auto))
     }
 
     private fun renderThemeSelection() {

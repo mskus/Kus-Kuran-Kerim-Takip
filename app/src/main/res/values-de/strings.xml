@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Löschen</string>
     <string name="dialog_no_internet_title">Keine Internetverbindung</string>
     <string name="dialog_no_internet_msg">Bitte mit dem Internet verbinden.</string>
+    <string name="settings_cat_language">App-Sprache</string>
+    <string name="settings_language_title">App-Sprache</string>
+    <string name="settings_language_hint">Aktualisiert automatisch die Oberfläche und die Standardübersetzung.</string>
+    <string name="settings_language_auto">Automatisch (Gerätesprache)</string>
+    <string name="settings_language_auto_desc">Folgt der Systemsprache Ihres Geräts</string>
 </resources>

@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Hapus</string>
     <string name="dialog_no_internet_title">Tidak Ada Internet</string>
     <string name="dialog_no_internet_msg">Hubungkan ke internet untuk mengunduh.</string>
+    <string name="settings_cat_language">Bahasa Aplikasi</string>
+    <string name="settings_language_title">Bahasa Aplikasi</string>
+    <string name="settings_language_hint">Otomatis memperbarui bahasa antarmuka dan terjemahan bawaan.</string>
+    <string name="settings_language_auto">Otomatis (Bahasa Ponsel)</string>
+    <string name="settings_language_auto_desc">Mengikuti bahasa sistem perangkat Anda</string>
 </resources>

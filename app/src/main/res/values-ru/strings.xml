@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Удалить</string>
     <string name="dialog_no_internet_title">Нет интернета</string>
     <string name="dialog_no_internet_msg">Подключитесь к интернету для загрузки.</string>
+    <string name="settings_cat_language">Язык приложения</string>
+    <string name="settings_language_title">Язык приложения</string>
+    <string name="settings_language_hint">Автоматически обновляет интерфейс и перевод по умолчанию.</string>
+    <string name="settings_language_auto">Автоматически (Язык телефона)</string>
+    <string name="settings_language_auto_desc">Использует системный язык устройства</string>
 </resources>

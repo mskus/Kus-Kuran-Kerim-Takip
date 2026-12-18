@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Obriši</string>
     <string name="dialog_no_internet_title">Nema interneta</string>
     <string name="dialog_no_internet_msg">Povežite se na internet za preuzimanje.</string>
+    <string name="settings_cat_language">Jezik aplikacije</string>
+    <string name="settings_language_title">Jezik aplikacije</string>
+    <string name="settings_language_hint">Automatski ažurira interfejs i zadani prijevod.</string>
+    <string name="settings_language_auto">Automatski (Jezik telefona)</string>
+    <string name="settings_language_auto_desc">Prati sistemski jezik vašeg uređaja</string>
 </resources>

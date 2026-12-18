@@ -149,4 +149,9 @@
     <string name="dialog_delete_confirm">Sil</string>
     <string name="dialog_no_internet_title">İnternet Bağlantısı Yok</string>
     <string name="dialog_no_internet_msg">İndirme başlatmak için internete bağlanın.</string>
+    <string name="settings_cat_language">Uygulama Dili</string>
+    <string name="settings_language_title">Uygulama Dili</string>
+    <string name="settings_language_hint">Seçtiğiniz dil hem arayüzü hem de varsayılan meal kaynağını otomatik günceller.</string>
+    <string name="settings_language_auto">Otomatik (Telefon Dili)</string>
+    <string name="settings_language_auto_desc">Cihazınızın sistem diline göre otomatik seçilir</string>
 </resources>

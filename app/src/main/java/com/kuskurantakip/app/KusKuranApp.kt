@@ -2,6 +2,7 @@ package com.kuskurantakip.app
 
 import android.app.Application
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import com.kuskurantakip.app.data.AppPrefs
 
 class KusKuranApp : Application() {
@@ -9,6 +10,7 @@ class KusKuranApp : Application() {
         super.onCreate()
         val prefs = AppPrefs(this)
         applyNightMode(prefs.themeMode)
+        applyAppLanguage(prefs.appLanguageTag)
     }
 
     companion object {
@@ -19,6 +21,17 @@ class KusKuranApp : Application() {
                 else -> AppCompatDelegate.MODE_NIGHT_NO
             }
             AppCompatDelegate.setDefaultNightMode(mode)
+        }
+
+        fun applyAppLanguage(langTag: String) {
+            val locales = if (langTag.isBlank()) {
+                LocaleListCompat.getEmptyLocaleList()
+            } else {
+                LocaleListCompat.forLanguageTags(langTag)
+            }
+            if (AppCompatDelegate.getApplicationLocales() != locales) {
+                AppCompatDelegate.setApplicationLocales(locales)
+            }
         }
     }
 }

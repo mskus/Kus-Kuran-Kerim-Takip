@@ -53,16 +53,59 @@ class AppPrefs(context: Context) {
         get() = prefs.getInt(KEY_MEAL_FONT_SIZE, MEAL_MEDIUM).coerceIn(MEAL_SMALL, MEAL_LARGE)
         set(value) = prefs.edit().putInt(KEY_MEAL_FONT_SIZE, value.coerceIn(MEAL_SMALL, MEAL_LARGE)).apply()
 
+    // App UI Language: "" = System default (auto), or "tr","en","de","fr","id","ru","az","bs"
+    var appLanguageTag: String
+        get() {
+            val saved = prefs.getString(KEY_APP_LANGUAGE, LANG_AUTO) ?: LANG_AUTO
+            return if (saved in VALID_LANG_TAGS) saved else LANG_AUTO
+        }
+        set(value) {
+            val clean = if (value in VALID_LANG_TAGS) value else LANG_AUTO
+            prefs.edit().putString(KEY_APP_LANGUAGE, clean).apply()
+        }
+
+    fun effectiveLanguageCode(): String {
+        val tag = appLanguageTag
+        if (tag.isNotBlank()) return tag
+        return when (Locale.getDefault().language.lowercase(Locale.US)) {
+            "in", "id" -> LANG_ID
+            "tr" -> LANG_TR
+            "en" -> LANG_EN
+            "de" -> LANG_DE
+            "fr" -> LANG_FR
+            "ru" -> LANG_RU
+            "az" -> LANG_AZ
+            "bs", "hr", "sr" -> LANG_BS
+            else -> LANG_TR
+        }
+    }
+
+    fun appLanguageDisplayName(autoLabel: String = "Otomatik"): String = when (appLanguageTag) {
+        LANG_TR -> "Türkçe"
+        LANG_EN -> "English"
+        LANG_DE -> "Deutsch"
+        LANG_FR -> "Français"
+        LANG_ID -> "Bahasa Indonesia"
+        LANG_RU -> "Русский"
+        LANG_AZ -> "Azərbaycan"
+        LANG_BS -> "Bosanski"
+        else -> autoLabel
+    }
+
     // Meal Source across 8 languages (3 Turkish + 7 international offline translations)
     var mealSourceId: Int
         get() {
-            val saved = prefs.getInt(KEY_MEAL_SOURCE, defaultMealSourceForLocale())
-            return if (saved in VALID_MEAL_SOURCES) saved else defaultMealSourceForLocale()
+            val fallback = defaultMealSourceForTag(appLanguageTag)
+            val saved = prefs.getInt(KEY_MEAL_SOURCE, fallback)
+            return if (saved in VALID_MEAL_SOURCES) saved else fallback
         }
-        set(value) = prefs.edit().putInt(
-            KEY_MEAL_SOURCE,
-            if (value in VALID_MEAL_SOURCES) value else defaultMealSourceForLocale()
-        ).apply()
+        set(value) {
+            val fallback = defaultMealSourceForTag(appLanguageTag)
+            prefs.edit().putInt(
+                KEY_MEAL_SOURCE,
+                if (value in VALID_MEAL_SOURCES) value else fallback
+            ).apply()
+        }
 
     fun mealSourceDisplayName(): String = when (mealSourceId) {
         MEAL_SOURCE_ELMALILI -> "Elmalılı Hamdi Yazır"
@@ -198,6 +241,21 @@ class AppPrefs(context: Context) {
         private const val KEY_RECITER_ID = "reciter_id"
         private const val KEY_AUDIO_MODE = "audio_mode"
         private const val KEY_SPEED_LEVEL = "speed_level"
+        private const val KEY_APP_LANGUAGE = "app_language_tag"
+
+        const val LANG_AUTO = ""
+        const val LANG_TR = "tr"
+        const val LANG_EN = "en"
+        const val LANG_DE = "de"
+        const val LANG_FR = "fr"
+        const val LANG_ID = "id"
+        const val LANG_RU = "ru"
+        const val LANG_AZ = "az"
+        const val LANG_BS = "bs"
+
+        private val VALID_LANG_TAGS = arrayOf(
+            LANG_AUTO, LANG_TR, LANG_EN, LANG_DE, LANG_FR, LANG_ID, LANG_RU, LANG_AZ, LANG_BS
+        )
 
         const val THEME_LIGHT = 0
         const val THEME_DARK = 1
@@ -234,17 +292,23 @@ class AppPrefs(context: Context) {
             MEAL_SOURCE_BS_KORKUT
         )
 
-        fun defaultMealSourceForLocale(): Int = when (Locale.getDefault().language.lowercase(Locale.US)) {
-            "tr" -> MEAL_SOURCE_DIYANET
-            "en" -> MEAL_SOURCE_EN_SAHIH
-            "de" -> MEAL_SOURCE_DE_BUBENHEIM
-            "fr" -> MEAL_SOURCE_FR_HAMIDULLAH
-            "in", "id" -> MEAL_SOURCE_ID_KEMENAG
-            "ru" -> MEAL_SOURCE_RU_KULIEV
-            "az" -> MEAL_SOURCE_AZ_MUSAYEV
-            "bs", "hr", "sr" -> MEAL_SOURCE_BS_KORKUT
-            else -> MEAL_SOURCE_DIYANET
+        fun defaultMealSourceForTag(langTag: String): Int {
+            val code = if (langTag.isNotBlank()) langTag.lowercase(Locale.US)
+            else Locale.getDefault().language.lowercase(Locale.US)
+            return when (code) {
+                "tr" -> MEAL_SOURCE_DIYANET
+                "en" -> MEAL_SOURCE_EN_SAHIH
+                "de" -> MEAL_SOURCE_DE_BUBENHEIM
+                "fr" -> MEAL_SOURCE_FR_HAMIDULLAH
+                "in", "id" -> MEAL_SOURCE_ID_KEMENAG
+                "ru" -> MEAL_SOURCE_RU_KULIEV
+                "az" -> MEAL_SOURCE_AZ_MUSAYEV
+                "bs", "hr", "sr" -> MEAL_SOURCE_BS_KORKUT
+                else -> MEAL_SOURCE_DIYANET
+            }
         }
+
+        fun defaultMealSourceForLocale(): Int = defaultMealSourceForTag(LANG_AUTO)
 
         const val FONT_NOTO_NASKH = 0
         const val FONT_SCHEHERAZADE = 1

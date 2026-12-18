@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Supprimer</string>
     <string name="dialog_no_internet_title">Aucune connexion Internet</string>
     <string name="dialog_no_internet_msg">Connectez-vous à Internet pour télécharger.</string>
+    <string name="settings_cat_language">Langue de l\'application</string>
+    <string name="settings_language_title">Langue de l\'application</string>
+    <string name="settings_language_hint">Met automatiquement à jour l\'interface et la traduction par défaut.</string>
+    <string name="settings_language_auto">Automatique (Langue du téléphone)</string>
+    <string name="settings_language_auto_desc">Suit la langue système de votre appareil</string>
 </resources>

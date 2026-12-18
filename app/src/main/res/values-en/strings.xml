@@ -108,4 +108,9 @@
     <string name="dialog_delete_confirm">Delete</string>
     <string name="dialog_no_internet_title">No Internet Connection</string>
     <string name="dialog_no_internet_msg">Please connect to the internet to start downloading.</string>
+    <string name="settings_cat_language">App Language</string>
+    <string name="settings_language_title">App Language</string>
+    <string name="settings_language_hint">Updates both the interface language and the default translation automatically.</string>
+    <string name="settings_language_auto">Automatic (Phone Language)</string>
+    <string name="settings_language_auto_desc">Follows your device system language</string>
 </resources>

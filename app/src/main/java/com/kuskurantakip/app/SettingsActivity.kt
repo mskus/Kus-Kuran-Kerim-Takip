@@ -15,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import com.kuskurantakip.app.audio.AudioDownloadManager
 import com.kuskurantakip.app.data.AppPrefs
+import com.kuskurantakip.app.data.LocaleHelper
 import com.kuskurantakip.app.data.QuranDatabase
 import com.kuskurantakip.app.data.SurahInfo
 import com.kuskurantakip.app.databinding.ActivitySettingsBinding
@@ -50,6 +51,10 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
     private var cachedJuzNeedBytes: Long = 0L
     private var cachedAllNeedBytes: Long = 0L
     private var lastCompletedSurahsSeen: Int = -1
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -149,7 +154,7 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         binding.btnBackToReading.text = if (section == Section.HUB) {
             getString(R.string.settings_back_button)
         } else {
-            "Ayarlara Dön"
+            getString(R.string.settings_back_to_settings)
         }
 
         if (section == Section.HUB) {
@@ -428,12 +433,15 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
     }
 
     private fun selectAppLanguage(langTag: String) {
+        if (prefs.appLanguageTag == langTag) return
         prefs.appLanguageTag = langTag
-        prefs.mealSourceId = AppPrefs.defaultMealSourceForTag(langTag)
-        renderLanguageSelection()
-        renderMealSelection()
-        updateHubSummaries()
-        KusKuranApp.applyAppLanguage(langTag)
+        val newMealId = AppPrefs.defaultMealSourceForTag(langTag)
+        prefs.mealSourceId = newMealId
+        if (newMealId != AppPrefs.MEAL_SOURCE_DIYANET) {
+            ioExecutor.execute { db.ensureMealCached(newMealId) }
+        }
+        // Recreate immediately so LocaleHelper.wrap applies the chosen language across all views
+        recreate()
     }
 
     private fun renderLanguageSelection() {
@@ -495,27 +503,27 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
 
     private fun updateHubSummaries() {
         binding.tvHubTypographySummary.text =
-            "${prefs.fontSizeDisplayName()} • ${prefs.fontDisplayName()} • ${prefs.viewModeDisplayName()}"
+            "${prefs.fontSizeDisplayName(this)} • ${prefs.fontDisplayName(this)} • ${prefs.viewModeDisplayName(this)}"
 
         binding.tvHubMealSummary.text = if (prefs.showTurkishMeal) {
-            "Açık • ${prefs.mealSourceDisplayName()} • ${prefs.viewModeDisplayName()}"
+            "${getString(R.string.settings_meal_on)} • ${prefs.mealSourceDisplayName()} • ${prefs.viewModeDisplayName(this)}"
         } else {
-            "Kapalı"
+            getString(R.string.settings_meal_off)
         }
 
         binding.tvHubAudioSummary.text = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            "${prefs.reciterDisplayName()} • ${prefs.speedDisplayName()} hız"
+            "${prefs.reciterDisplayName()} • ${prefs.speedDisplayName(this)}"
         } else {
             prefs.reciterDisplayName()
         }
 
         binding.tvHubDownloadsSummary.text = if (prefs.audioMode == AppPrefs.AUDIO_OFFLINE) {
-            "Telefona indirip dinle • ${cachedDownloadedCount}/114 sure"
+            "${getString(R.string.settings_audio_offline)} • ${cachedDownloadedCount}/114"
         } else {
-            "İnternetten dinle • ${cachedDownloadedCount}/114 sure indirildi"
+            "${getString(R.string.settings_audio_stream)} • ${cachedDownloadedCount}/114"
         }
 
-        binding.tvHubThemeSummary.text = prefs.themeDisplayName()
+        binding.tvHubThemeSummary.text = prefs.themeDisplayName(this)
         binding.tvHubLanguageSummary.text = prefs.appLanguageDisplayName(getString(R.string.settings_language_auto))
     }
 
@@ -661,11 +669,8 @@ class SettingsActivity : AppCompatActivity(), AudioDownloadManager.Listener {
         }
 
         val mealSp = prefs.mealFontSizeSp()
-        binding.tvMealPreviewHeading.text = if (isMushaf) {
-            "Canlı Önizleme • Klasik Mushaf Sayfası (Mealler sayfa altında)"
-        } else {
-            "Canlı Önizleme • Ayet Ayet Görünüm (Meal her ayetin altında)"
-        }
+        binding.tvMealPreviewHeading.text =
+            "${getString(R.string.settings_live_preview_label)} • ${prefs.viewModeDisplayName(this)}"
 
         binding.previewMealMushaf.visibility = if (isMushaf) View.VISIBLE else View.GONE
         binding.previewMealAyah.visibility = if (isMushaf) View.GONE else View.VISIBLE

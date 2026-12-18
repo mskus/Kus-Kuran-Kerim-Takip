@@ -113,4 +113,14 @@
     <string name="dialog_delete_confirm">মুছুন</string>
     <string name="dialog_no_internet_title">ইন্টারনেট নেই</string>
     <string name="dialog_no_internet_msg">ডাউনলোড করতে ইন্টারনেটে যুক্ত হোন।</string>
+    <string name="settings_back_to_settings">সেটিংসে ফিরে যান</string>
+    <string name="reading_page_short">পৃ.%1$d</string>
+    <string name="reading_intro_label">শুরু</string>
+    <string name="reading_downloading_short">ডাউনলোড %1$d%% • %2$s</string>
+    <string name="reading_connecting">সংযোগ হচ্ছে…</string>
+    <string name="reading_streaming_pct">প্রস্তুত হচ্ছে… %1$d%%</string>
+    <string name="reading_promo_title">পারা %1$d ডাউনলোড (%2$s)</string>
+    <string name="reading_promo_sub">তাৎক্ষণিক প্লেব্যাক ও অফলাইন শ্রবণ।</string>
+    <string name="reading_promo_btn">ডাউনলোড</string>
+    <string name="home_page_range">পৃ. %1$d–%2$d</string>
 </resources>

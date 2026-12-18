@@ -3,8 +3,11 @@ package com.kuskurantakip.app.data
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class QuranDatabase private constructor(context: Context) {
 
@@ -196,11 +199,122 @@ class QuranDatabase private constructor(context: Context) {
         return null
     }
 
+    @Synchronized
+    private fun openReadWrite(): SQLiteDatabase {
+        db?.let { if (it.isOpen && !it.isReadOnly) return it }
+        db?.let { if (it.isOpen) it.close() }
+        ensureCopied()
+        val opened = SQLiteDatabase.openDatabase(
+            dbFile.absolutePath,
+            null,
+            SQLiteDatabase.OPEN_READWRITE
+        )
+        try {
+            opened.rawQuery("PRAGMA cache_size = -1000", null).close()
+            opened.rawQuery("PRAGMA temp_store = MEMORY", null).close()
+        } catch (_: Exception) {
+        }
+        db = opened
+        return opened
+    }
+
+    /**
+     * Ensures the requested translation is cached locally in ayah_translations.
+     * Turkish Diyanet (77) and English Sahih Int. (20) are pre-bundled offline;
+     * all other 17 translations are fetched once on demand (~0.4s) and persisted offline.
+     */
+    fun ensureMealCached(mealSourceId: Int) {
+        if (mealSourceId == AppPrefs.MEAL_SOURCE_DIYANET) return
+        val existingCount = try {
+            openReadOnly().rawQuery(
+                "SELECT COUNT(*) FROM ayah_translations WHERE translation_id = ?",
+                arrayOf(mealSourceId.toString())
+            ).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+        } catch (_: Exception) {
+            0
+        }
+        if (existingCount >= 6236) return
+
+        val texts = try {
+            fetchRemoteTranslation(mealSourceId)
+        } catch (_: Exception) {
+            null
+        } ?: return
+        if (texts.size != 6236) return
+
+        synchronized(this) {
+            val rw = openReadWrite()
+            rw.beginTransaction()
+            try {
+                val stmt = rw.compileStatement(
+                    "INSERT OR REPLACE INTO ayah_translations (translation_id, global_index, text) VALUES (?, ?, ?)"
+                )
+                for (i in 0 until 6236) {
+                    stmt.clearBindings()
+                    stmt.bindLong(1, mealSourceId.toLong())
+                    stmt.bindLong(2, (i + 1).toLong())
+                    stmt.bindString(3, texts[i])
+                    stmt.executeInsert()
+                }
+                rw.setTransactionSuccessful()
+            } finally {
+                rw.endTransaction()
+            }
+        }
+    }
+
+    private fun fetchRemoteTranslation(mealSourceId: Int): List<String>? {
+        val urlStr = if (mealSourceId == AppPrefs.MEAL_SOURCE_AR_MUYASSAR) {
+            "https://api.alquran.cloud/v1/quran/ar.muyassar"
+        } else {
+            "https://api.quran.com/api/v4/quran/translations/$mealSourceId"
+        }
+        val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "KusKuranTakip/1.3")
+        }
+        val body = try {
+            if (conn.responseCode !in 200..299) return null
+            conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+
+        val result = ArrayList<String>(6236)
+        val root = JSONObject(body)
+        if (mealSourceId == AppPrefs.MEAL_SOURCE_AR_MUYASSAR) {
+            val surahs = root.getJSONObject("data").getJSONArray("surahs")
+            for (s in 0 until surahs.length()) {
+                val ayahs = surahs.getJSONObject(s).getJSONArray("ayahs")
+                for (a in 0 until ayahs.length()) {
+                    result.add(cleanHtml(ayahs.getJSONObject(a).optString("text", "")))
+                }
+            }
+        } else {
+            val arr = root.getJSONArray("translations")
+            for (i in 0 until arr.length()) {
+                result.add(cleanHtml(arr.getJSONObject(i).optString("text", "")))
+            }
+        }
+        return result
+    }
+
+    private fun cleanHtml(raw: String): String {
+        val noSup = SUP_REGEX.replace(raw, "")
+        val noTags = TAG_REGEX.replace(noSup, "")
+        return noTags.replace(WS_REGEX, " ").trim()
+    }
+
     fun getAyahsForJuz(
         juzNumber: Int,
         reciterId: Int = AppPrefs.RECITER_MAHER,
         mealSourceId: Int = AppPrefs.MEAL_SOURCE_DIYANET
     ): List<AyahItem> {
+        if (mealSourceId != AppPrefs.MEAL_SOURCE_DIYANET) {
+            ensureMealCached(mealSourceId)
+        }
         val result = ArrayList<AyahItem>(256)
         val cursor = if (mealSourceId == AppPrefs.MEAL_SOURCE_DIYANET) {
             openReadOnly().rawQuery(
@@ -281,7 +395,10 @@ class QuranDatabase private constructor(context: Context) {
         private const val DB_NAME = "quran.db"
         private const val META_PREFS = "quran_db_meta"
         private const val KEY_DB_VERSION = "db_asset_version"
-        private const val DB_ASSET_VERSION = 10
+        private const val DB_ASSET_VERSION = 11
+        private val SUP_REGEX = Regex("<sup[^>]*>.*?</sup>", RegexOption.DOT_MATCHES_ALL)
+        private val TAG_REGEX = Regex("<[^>]+>")
+        private val WS_REGEX = Regex("\\s+")
 
         @Volatile
         private var instance: QuranDatabase? = null

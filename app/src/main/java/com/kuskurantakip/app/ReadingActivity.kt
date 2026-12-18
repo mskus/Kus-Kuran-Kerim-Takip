@@ -16,6 +16,7 @@ import com.kuskurantakip.app.audio.AudioDownloadManager
 import com.kuskurantakip.app.audio.QuranAudioPlayer
 import com.kuskurantakip.app.data.AppPrefs
 import com.kuskurantakip.app.data.AyahItem
+import com.kuskurantakip.app.data.LocaleHelper
 import com.kuskurantakip.app.data.QuranDatabase
 import com.kuskurantakip.app.data.ReadingRow
 import com.kuskurantakip.app.data.SurahInfo
@@ -69,6 +70,11 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     private var lastProgressGlobal: Int = -1
     private var lastProgressWord: Int = -1
     private var promoDismissedForJuz: Int = -1
+    private var appliedLangTag: String = ""
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +82,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         setContentView(binding.root)
 
         prefs = AppPrefs(this)
+        appliedLangTag = prefs.appLanguageTag
         db = QuranDatabase.getInstance(this)
         audioPlayer = QuranAudioPlayer(this, this)
 
@@ -181,7 +188,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
             binding.btnPlayStop.visibility = View.GONE
             binding.layoutBottomDownloadBar.visibility = View.VISIBLE
             binding.pbBottomDownload.progress = state.percent
-            binding.tvBottomDownloadLabel.text = "İndiriliyor %${state.percent} • ${state.formattedEta()}"
+            binding.tvBottomDownloadLabel.text = getString(R.string.reading_downloading_short, state.percent, state.formattedEta())
         } else {
             binding.layoutBottomDownloadBar.visibility = View.GONE
             binding.btnPlayStop.visibility = View.VISIBLE
@@ -191,6 +198,10 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
 
     override fun onResume() {
         super.onResume()
+        if (appliedLangTag != prefs.appLanguageTag) {
+            recreate()
+            return
+        }
         val visualChanged = loadedFontFamily != -1 && (
             loadedViewMode != prefs.viewMode ||
                 loadedShowMeal != prefs.showTurkishMeal ||
@@ -465,7 +476,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                 binding.pbPlayLoading.visibility = View.VISIBLE
                 binding.pbPlayLoading.isIndeterminate = true
                 binding.tvPlayLoadingHint.visibility = View.VISIBLE
-                binding.tvPlayLoadingHint.text = "Ses sunucusuna bağlanıyor…"
+                binding.tvPlayLoadingHint.text = getString(R.string.reading_connecting)
                 binding.ivPlayStopIcon.visibility = View.GONE
                 binding.tvPlayStopLabel.text = getString(R.string.reading_loading)
                 keepScreenOn()
@@ -497,18 +508,10 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         if (percent > 0) {
             binding.pbPlayLoading.isIndeterminate = false
             binding.pbPlayLoading.progress = percent
-            binding.tvPlayLoadingHint.text = if (isStreaming) {
-                "İnternetten hazırlanıyor… %$percent"
-            } else {
-                "Ses hazırlanıyor… %$percent"
-            }
+            binding.tvPlayLoadingHint.text = getString(R.string.reading_streaming_pct, percent)
         } else {
             binding.pbPlayLoading.isIndeterminate = true
-            binding.tvPlayLoadingHint.text = if (isStreaming) {
-                "Sunucuya bağlanıyor… (Cüzü indirirseniz anında açılır)"
-            } else {
-                "Ses hazırlanıyor…"
-            }
+            binding.tvPlayLoadingHint.text = getString(R.string.reading_connecting)
         }
     }
 
@@ -527,8 +530,9 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
                 if (isFinishing || isDestroyed || juzNum != currentJuzNumber) return@runOnUiThread
                 if (missingBytes > 0L && promoDismissedForJuz != juzNum && !AudioDownloadManager.currentState.isDownloading) {
                     val sizeStr = AudioDownloadManager.formatBytes(missingBytes)
-                    binding.tvDownloadPromoTitle.text = "$juzNum. Cüzü indir ($sizeStr)"
-                    binding.tvDownloadPromoSub.text = "Beklemeden 0 saniyede ve internetsiz dinleyin."
+                    binding.tvDownloadPromoTitle.text = getString(R.string.reading_promo_title, juzNum, sizeStr)
+                    binding.tvDownloadPromoSub.text = getString(R.string.reading_promo_sub)
+                    binding.btnDownloadPromoAction.text = getString(R.string.reading_promo_btn)
                     binding.layoutDownloadPromo.visibility = View.VISIBLE
                 } else {
                     binding.layoutDownloadPromo.visibility = View.GONE
@@ -708,7 +712,7 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     }
 
     private fun formatPageSuffix(pageNumber: Int): String {
-        return if (pageNumber == 0) "" else " • S.$pageNumber"
+        return if (pageNumber == 0) "" else " • ${getString(R.string.reading_page_short, pageNumber)}"
     }
 
     /** O(1) lookup: ayahs of a juz are contiguous by globalIndex. */
@@ -728,7 +732,8 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
     private fun updateTitleForGlobalIndex(globalIndex: Int) {
         val ayah = findAyah(globalIndex) ?: return
         val surahName = TurkishSurahNames.get(ayah.surahId)
-        setTitleIfChanged("${currentJuzNumber}. Cüz • $surahName${formatPageSuffix(ayah.pageNumber)}")
+        val juzLabel = getString(R.string.home_juz_title, currentJuzNumber)
+        setTitleIfChanged("$juzLabel • $surahName${formatPageSuffix(ayah.pageNumber)}")
     }
 
     private fun updateHeaderFromVisibleScroll() {
@@ -736,19 +741,20 @@ class ReadingActivity : AppCompatActivity(), QuranAudioPlayer.Listener, AudioDow
         val lm = binding.rvAyahs.layoutManager as? LinearLayoutManager ?: return
         val firstVisible = lm.findFirstVisibleItemPosition()
         if (firstVisible == RecyclerView.NO_POSITION) return
+        val juzLabel = getString(R.string.home_juz_title, currentJuzNumber)
         when (val row = adapter.getRowAt(firstVisible)) {
             is ReadingRow.AyahRow -> {
-                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.ayah.surahId)}${formatPageSuffix(row.ayah.pageNumber)}")
+                setTitleIfChanged("$juzLabel • ${TurkishSurahNames.get(row.ayah.surahId)}${formatPageSuffix(row.ayah.pageNumber)}")
             }
             is ReadingRow.PageDividerRow -> {
-                setTitleIfChanged("${currentJuzNumber}. Cüz • ${row.surahNameTr}${formatPageSuffix(row.pageNumber)}")
+                setTitleIfChanged("$juzLabel • ${row.surahNameTr}${formatPageSuffix(row.pageNumber)}")
             }
             is ReadingRow.SurahHeaderRow -> {
-                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(row.surahId)}")
+                setTitleIfChanged("$juzLabel • ${TurkishSurahNames.get(row.surahId)}")
             }
             is ReadingRow.MushafPageRow -> {
                 val firstSurah = row.ayahs.firstOrNull()?.surahId ?: 1
-                setTitleIfChanged("${currentJuzNumber}. Cüz • ${TurkishSurahNames.get(firstSurah)}${formatPageSuffix(row.pageNumber)}")
+                setTitleIfChanged("$juzLabel • ${TurkishSurahNames.get(firstSurah)}${formatPageSuffix(row.pageNumber)}")
             }
             null -> Unit
         }

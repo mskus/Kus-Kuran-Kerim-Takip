@@ -113,4 +113,14 @@
     <string name="dialog_delete_confirm">Padam</string>
     <string name="dialog_no_internet_title">Tiada Internet</string>
     <string name="dialog_no_internet_msg">Sambung ke internet untuk memuat turun.</string>
+    <string name="settings_back_to_settings">Kembali ke Tetapan</string>
+    <string name="reading_page_short">Hal.%1$d</string>
+    <string name="reading_intro_label">Mula</string>
+    <string name="reading_downloading_short">Memuat turun %1$d%% • %2$s</string>
+    <string name="reading_connecting">Menyambung…</string>
+    <string name="reading_streaming_pct">Menyediakan… %1$d%%</string>
+    <string name="reading_promo_title">Muat turun Juzuk %1$d (%2$s)</string>
+    <string name="reading_promo_sub">Main serta-merta &amp; luar talian.</string>
+    <string name="reading_promo_btn">Muat Turun</string>
+    <string name="home_page_range">Hal. %1$d–%2$d</string>
 </resources>

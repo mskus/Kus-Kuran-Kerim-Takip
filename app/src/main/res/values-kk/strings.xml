@@ -113,4 +113,14 @@
     <string name="dialog_delete_confirm">Өшіру</string>
     <string name="dialog_no_internet_title">Интернет жоқ</string>
     <string name="dialog_no_internet_msg">Жүктеу үшін интернетке қосылыңыз.</string>
+    <string name="settings_back_to_settings">Баптауларға оралу</string>
+    <string name="reading_page_short">Б.%1$d</string>
+    <string name="reading_intro_label">Кіріспе</string>
+    <string name="reading_downloading_short">Жүктелуде %1$d%% • %2$s</string>
+    <string name="reading_connecting">Қосылуда…</string>
+    <string name="reading_streaming_pct">Дайындалуда… %1$d%%</string>
+    <string name="reading_promo_title">%1$d-параны жүктеу (%2$s)</string>
+    <string name="reading_promo_sub">Күтпей және интернетсіз тыңдаңыз.</string>
+    <string name="reading_promo_btn">Жүктеу</string>
+    <string name="home_page_range">Б. %1$d–%2$d</string>
 </resources>

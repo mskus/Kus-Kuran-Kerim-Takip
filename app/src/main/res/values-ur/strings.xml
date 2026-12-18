@@ -113,4 +113,14 @@
     <string name="dialog_delete_confirm">حذف کریں</string>
     <string name="dialog_no_internet_title">انٹرنیٹ نہیں ہے</string>
     <string name="dialog_no_internet_msg">ڈاؤن لوڈ کے لیے انٹرنیٹ سے جڑیں۔</string>
+    <string name="settings_back_to_settings">ترتیبات پر واپس</string>
+    <string name="reading_page_short">ص.%1$d</string>
+    <string name="reading_intro_label">ابتداء</string>
+    <string name="reading_downloading_short">ڈاؤن لوڈ %1$d%% • %2$s</string>
+    <string name="reading_connecting">رابطہ ہو رہا ہے…</string>
+    <string name="reading_streaming_pct">تیار ہو رہا ہے… %1$d%%</string>
+    <string name="reading_promo_title">پارہ %1$d ڈاؤن لوڈ (%2$s)</string>
+    <string name="reading_promo_sub">فوری پلے بیک اور آف لائن تلاوت۔</string>
+    <string name="reading_promo_btn">ڈاؤن لوڈ</string>
+    <string name="home_page_range">ص. %1$d–%2$d</string>
 </resources>

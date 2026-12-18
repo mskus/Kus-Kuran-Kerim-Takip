@@ -154,4 +154,14 @@
     <string name="settings_language_hint">Seçtiğiniz dil hem arayüzü hem de varsayılan meal kaynağını otomatik günceller.</string>
     <string name="settings_language_auto">Otomatik (Telefon Dili)</string>
     <string name="settings_language_auto_desc">Cihazınızın sistem diline göre otomatik seçilir</string>
+    <string name="settings_back_to_settings">Ayarlara Dön</string>
+    <string name="reading_page_short">S.%1$d</string>
+    <string name="reading_intro_label">Giriş</string>
+    <string name="reading_downloading_short">İndiriliyor %%%1$d • %2$s</string>
+    <string name="reading_connecting">Sunucuya bağlanıyor…</string>
+    <string name="reading_streaming_pct">İnternetten hazırlanıyor… %%%1$d</string>
+    <string name="reading_promo_title">%1$d. Cüzü indir (%2$s)</string>
+    <string name="reading_promo_sub">Beklemeden 0 saniyede ve internetsiz dinleyin.</string>
+    <string name="reading_promo_btn">Cüzü İndir</string>
+    <string name="home_page_range">S. %1$d–%2$d</string>
 </resources>

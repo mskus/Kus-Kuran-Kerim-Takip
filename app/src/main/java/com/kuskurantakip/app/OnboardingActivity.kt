@@ -12,6 +12,7 @@ import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.res.ResourcesCompat
 import com.kuskurantakip.app.data.AppPrefs
+import com.kuskurantakip.app.data.LocaleHelper
 import com.kuskurantakip.app.databinding.ActivityOnboardingBinding
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -28,6 +29,10 @@ class OnboardingActivity : AppCompatActivity() {
     private var samplePlayer: MediaPlayer? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val stopSampleRunnable = Runnable { stopSampleAudio() }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

@@ -177,24 +177,25 @@ class AppPrefs(context: Context) {
         else -> 1.45f
     }
 
-    fun fontDisplayName(): String = when (fontFamily) {
-        FONT_SCHEHERAZADE -> "Nesih (Scheherazade)"
-        FONT_HARMATTAN -> "Kalın Sade (Harmattan)"
-        FONT_AMIRI_QURAN -> "Klasik Mushaf (Amiri Quran)"
-        FONT_AMIRI_REGULAR -> "Kitap Hattı (Amiri)"
-        FONT_LATEEF -> "Yumuşak Hat (Lateef)"
-        else -> "Net Modern (Noto)"
+    fun fontDisplayName(ctx: Context): String = when (fontFamily) {
+        FONT_SCHEHERAZADE -> ctx.getString(R.string.settings_font_scheherazade)
+        FONT_HARMATTAN -> ctx.getString(R.string.settings_font_harmattan)
+        FONT_AMIRI_QURAN -> ctx.getString(R.string.settings_font_amiri_quran)
+        FONT_AMIRI_REGULAR -> ctx.getString(R.string.settings_font_amiri_regular)
+        FONT_LATEEF -> ctx.getString(R.string.settings_font_lateef)
+        else -> ctx.getString(R.string.settings_font_noto)
     }
 
-    fun fontSizeDisplayName(): String = when (fontSizeLevel) {
-        FONT_SMALL -> "Küçük"
-        FONT_LARGE -> "Büyük"
-        FONT_XLARGE -> "Çok Büyük"
-        else -> "Normal"
+    fun fontSizeDisplayName(ctx: Context): String = when (fontSizeLevel) {
+        FONT_SMALL -> ctx.getString(R.string.settings_font_small)
+        FONT_LARGE -> ctx.getString(R.string.settings_font_large)
+        FONT_XLARGE -> ctx.getString(R.string.settings_font_xlarge)
+        else -> ctx.getString(R.string.settings_font_normal)
     }
 
-    fun viewModeDisplayName(): String =
-        if (viewMode == VIEW_MUSHAF_PAGE) "Klasik Mushaf" else "Ayet Ayet"
+    fun viewModeDisplayName(ctx: Context): String =
+        if (viewMode == VIEW_MUSHAF_PAGE) ctx.getString(R.string.settings_view_mushaf)
+        else ctx.getString(R.string.settings_view_ayah)
 
     fun reciterDisplayName(): String = when (reciterId) {
         RECITER_ALAFASY -> "Mişari Raşid el-Afasi"
@@ -205,16 +206,16 @@ class AppPrefs(context: Context) {
         else -> "Mahir el-Muaykili"
     }
 
-    fun speedDisplayName(): String = when (speedLevel) {
-        SPEED_SLOW -> "Yavaş"
-        SPEED_FAST -> "Hızlı"
-        else -> "Normal"
+    fun speedDisplayName(ctx: Context): String = when (speedLevel) {
+        SPEED_SLOW -> ctx.getString(R.string.settings_speed_slow)
+        SPEED_FAST -> ctx.getString(R.string.settings_speed_fast)
+        else -> ctx.getString(R.string.settings_speed_normal)
     }
 
-    fun themeDisplayName(): String = when (themeMode) {
-        THEME_DARK -> "Karanlık"
-        THEME_SYSTEM -> "Otomatik"
-        else -> "Açık"
+    fun themeDisplayName(ctx: Context): String = when (themeMode) {
+        THEME_DARK -> ctx.getString(R.string.settings_theme_dark)
+        THEME_SYSTEM -> ctx.getString(R.string.settings_theme_system)
+        else -> ctx.getString(R.string.settings_theme_light)
     }
 
     // 4 font size levels: Küçük (24sp), Normal (30sp, default), Büyük (38sp), Çok Büyük (46sp)

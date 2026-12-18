@@ -64,8 +64,9 @@ class JuzListAdapter(
             if (state.hasSaved) {
                 b.tvResumeLabel.text = ctx.getString(R.string.home_where_you_left)
                 val surahName = TurkishSurahNames.get(state.surahId)
-                val pageSuffix = if (state.pageNumber > 0) " • S.${state.pageNumber}" else ""
-                b.tvResumeLocation.text = "${state.juzNumber}. Cüz • $surahName ${state.ayahNumber}$pageSuffix"
+                val juzLabel = ctx.getString(R.string.home_juz_title, state.juzNumber)
+                val pageSuffix = if (state.pageNumber > 0) " • ${ctx.getString(R.string.reading_page_short, state.pageNumber)}" else ""
+                b.tvResumeLocation.text = "$juzLabel • $surahName ${state.ayahNumber}$pageSuffix"
                 b.btnResume.text = ctx.getString(R.string.home_continue)
             } else {
                 b.tvResumeLabel.text = ctx.getString(R.string.home_start_from_beginning)
@@ -80,7 +81,12 @@ class JuzListAdapter(
         fun bind(juz: JuzInfo, state: ResumeState) {
             val ctx = b.root.context
             b.tvJuzNumber.text = ctx.getString(R.string.home_juz_title, juz.juzNumber)
-            b.tvJuzRange.text = juz.rangeLabel()
+            val startP = if (juz.juzNumber == 1) 1 else (juz.juzNumber - 1) * 20 + 1
+            val endP = if (juz.juzNumber == 30) 604 else juz.juzNumber * 20
+            val pageRange = ctx.getString(R.string.home_page_range, startP, endP)
+            val startName = TurkishSurahNames.get(juz.startSurahId)
+            val endName = TurkishSurahNames.get(juz.endSurahId)
+            b.tvJuzRange.text = "$startName ${juz.startAyahNumber} – $endName ${juz.endAyahNumber} • $pageRange"
 
             val isCurrent = state.hasSaved && state.juzNumber == juz.juzNumber
             if (isCurrent) {

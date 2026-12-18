@@ -1,11 +1,13 @@
 package com.kuskurantakip.app
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.kuskurantakip.app.data.AppPrefs
 import com.kuskurantakip.app.data.JuzInfo
+import com.kuskurantakip.app.data.LocaleHelper
 import com.kuskurantakip.app.data.QuranDatabase
 import com.kuskurantakip.app.databinding.ActivityMainBinding
 import com.kuskurantakip.app.ui.JuzListAdapter
@@ -20,12 +22,18 @@ class MainActivity : AppCompatActivity() {
 
     private val ioExecutor = Executors.newSingleThreadExecutor()
     private var hasScrolledToSaved = false
+    private var appliedLangTag: String = ""
     private var currentResumeState: JuzListAdapter.ResumeState =
         JuzListAdapter.ResumeState(false, 1, 1, 1, 1, 0)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = AppPrefs(this)
+        appliedLangTag = prefs.appLanguageTag
         if (!prefs.onboardingCompleted) {
             startActivity(Intent(this, OnboardingActivity::class.java))
             finish()
@@ -73,6 +81,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (appliedLangTag != prefs.appLanguageTag) {
+            recreate()
+            return
+        }
         loadHomeData()
     }
 

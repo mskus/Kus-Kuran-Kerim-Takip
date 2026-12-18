@@ -230,10 +230,11 @@ class AyahReadingAdapter(
 
     inner class PageDividerVH(private val b: ItemPageDividerBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(row: ReadingRow.PageDividerRow) {
+            val ctx = b.root.context
             b.tvDividerPageLabel.text = if (row.pageNumber == 0) {
-                "Fâtiha • Giriş"
+                "${TurkishSurahNames.get(1)} • ${ctx.getString(R.string.reading_intro_label)}"
             } else {
-                b.root.context.getString(R.string.reading_page_label, row.pageNumber)
+                ctx.getString(R.string.reading_page_label, row.pageNumber)
             }
         }
     }
@@ -456,11 +457,12 @@ class AyahReadingAdapter(
         fun bind(row: ReadingRow.MushafPageRow) {
             boundPageNumber = row.pageNumber
             b.tvPageSurahName.text = row.surahNamesInPage
+            val ctx = b.root.context
             if (row.pageNumber == 0) {
-                b.tvPageNumber.text = "Giriş"
-                b.tvPageFooterNumber.text = "— Fâtiha —"
+                b.tvPageNumber.text = ctx.getString(R.string.reading_intro_label)
+                b.tvPageFooterNumber.text = "— ${TurkishSurahNames.get(1)} —"
             } else {
-                val pageText = b.root.context.getString(R.string.reading_page_label, row.pageNumber)
+                val pageText = ctx.getString(R.string.reading_page_label, row.pageNumber)
                 b.tvPageNumber.text = pageText
                 b.tvPageFooterNumber.text = "— ${row.pageNumber} —"
             }

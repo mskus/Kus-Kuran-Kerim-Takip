@@ -113,4 +113,14 @@
     <string name="settings_language_hint">Met automatiquement à jour l\'interface et la traduction par défaut.</string>
     <string name="settings_language_auto">Automatique (Langue du téléphone)</string>
     <string name="settings_language_auto_desc">Suit la langue système de votre appareil</string>
+    <string name="settings_back_to_settings">Retour aux paramètres</string>
+    <string name="reading_page_short">P.%1$d</string>
+    <string name="reading_intro_label">Intro</string>
+    <string name="reading_downloading_short">Téléchargement %1$d%% • %2$s</string>
+    <string name="reading_connecting">Connexion…</string>
+    <string name="reading_streaming_pct">Chargement… %1$d%%</string>
+    <string name="reading_promo_title">Télécharger Juz %1$d (%2$s)</string>
+    <string name="reading_promo_sub">Lecture instantanée et hors ligne.</string>
+    <string name="reading_promo_btn">Télécharger</string>
+    <string name="home_page_range">P. %1$d–%2$d</string>
 </resources>

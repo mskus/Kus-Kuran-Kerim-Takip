@@ -113,4 +113,14 @@
     <string name="dialog_delete_confirm">حذف</string>
     <string name="dialog_no_internet_title">لا يوجد اتصال بالإنترنت</string>
     <string name="dialog_no_internet_msg">يرجى الاتصال بالإنترنت لبدء التنزيل.</string>
+    <string name="settings_back_to_settings">العودة للإعدادات</string>
+    <string name="reading_page_short">ص.%1$d</string>
+    <string name="reading_intro_label">المقدمة</string>
+    <string name="reading_downloading_short">جارٍ التنزيل %1$d%% • %2$s</string>
+    <string name="reading_connecting">جارٍ الاتصال…</string>
+    <string name="reading_streaming_pct">جارٍ التجهيز… %1$d%%</string>
+    <string name="reading_promo_title">تنزيل الجزء %1$d (%2$s)</string>
+    <string name="reading_promo_sub">تشغيل فوري واستماع بدون إنترنت.</string>
+    <string name="reading_promo_btn">تنزيل</string>
+    <string name="home_page_range">ص. %1$d–%2$d</string>
 </resources>
